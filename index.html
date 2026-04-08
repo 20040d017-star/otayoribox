@@ -1,0 +1,2503 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#FF6B9D">
+<title>おたより箱</title>
+<style>
+:root {
+  --primary: #FF6B9D;
+  --primary-light: #FFD6E7;
+  --primary-dark: #E0508A;
+  --secondary: #4ECDC4;
+  --bg: #FFF9FB;
+  --bg2: #FFFFFF;
+  --text: #2D2D2D;
+  --text2: #666;
+  --text3: #999;
+  --border: #F0E0E8;
+  --shadow: 0 2px 12px rgba(255,107,157,0.12);
+  --shadow2: 0 4px 20px rgba(0,0,0,0.1);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --nav-h: 68px;
+  --header-h: 56px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Noto Sans JP',sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5;overscroll-behavior:none;}
+#app{display:flex;flex-direction:column;height:100dvh;max-width:480px;margin:0 auto;background:var(--bg2);position:relative;box-shadow:0 0 40px rgba(0,0,0,0.08);}
+/* Header */
+#app-header{position:sticky;top:0;z-index:100;background:var(--bg2);height:var(--header-h);display:flex;align-items:center;padding:0 16px;border-bottom:1px solid var(--border);}
+#app-header h1{font-size:18px;font-weight:700;color:var(--primary);flex:1;}
+#app-header .header-actions{display:flex;gap:8px;}
+.header-btn{background:none;border:none;padding:8px;cursor:pointer;color:var(--text2);font-size:20px;border-radius:50%;transition:background .2s;}
+.header-btn:active{background:var(--primary-light);}
+/* Main */
+#main-content{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:calc(var(--nav-h) + 8px);}
+.screen{display:none;min-height:100%;}
+.screen.active{display:block;}
+/* Bottom Nav */
+#bottom-nav{position:sticky;bottom:0;z-index:100;background:var(--bg2);height:var(--nav-h);display:flex;align-items:center;border-top:1px solid var(--border);padding:0 4px;safe-area-inset-bottom:env(safe-area-inset-bottom);}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px;cursor:pointer;color:var(--text3);font-size:10px;gap:3px;border:none;background:none;transition:color .2s;-webkit-user-select:none;user-select:none;}
+.nav-item.active{color:var(--primary);}
+.nav-item .nav-icon{font-size:22px;line-height:1;}
+.nav-item-add{flex:1;display:flex;align-items:center;justify-content:center;cursor:pointer;border:none;background:none;padding:4px;}
+.nav-item-add .add-circle{width:52px;height:52px;background:linear-gradient(135deg,var(--primary),var(--primary-dark));border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:28px;box-shadow:0 4px 16px rgba(255,107,157,0.4);transform:translateY(-8px);transition:transform .2s,box-shadow .2s;}
+.nav-item-add:active .add-circle{transform:translateY(-6px) scale(0.96);box-shadow:0 2px 8px rgba(255,107,157,0.3);}
+/* Cards */
+.card{background:var(--bg2);border-radius:var(--radius);padding:14px 16px;margin:10px 14px;box-shadow:var(--shadow);border:1px solid var(--border);}
+.card-sm{background:var(--bg2);border-radius:var(--radius-sm);padding:12px 14px;margin:6px 14px;box-shadow:0 1px 6px rgba(0,0,0,0.06);border:1px solid var(--border);}
+/* Event Card */
+.event-card{background:var(--bg2);border-radius:var(--radius);margin:8px 14px;box-shadow:var(--shadow);border:1px solid var(--border);overflow:hidden;cursor:pointer;transition:transform .15s,box-shadow .15s;display:flex;}
+.event-card:active{transform:scale(0.98);box-shadow:0 1px 6px rgba(0,0,0,0.08);}
+.event-card-accent{width:4px;flex-shrink:0;}
+.event-card-body{padding:12px 14px;flex:1;min-width:0;}
+.event-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px;}
+.event-card-name{font-size:15px;font-weight:600;color:var(--text);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.event-card-date{font-size:12px;color:var(--text2);white-space:nowrap;flex-shrink:0;}
+.event-card-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.child-tag{display:inline-flex;align-items:center;gap:3px;font-size:11px;padding:2px 8px;border-radius:20px;font-weight:500;}
+.event-card-loc{font-size:12px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.urgent-badge{font-size:10px;padding:2px 7px;border-radius:20px;font-weight:600;}
+.urgent-today{background:#FFE0E0;color:#E53935;}
+.urgent-soon{background:#FFF3CD;color:#F57F17;}
+/* Section Headers */
+.section-header{padding:16px 14px 8px;display:flex;align-items:center;justify-content:space-between;}
+.section-title{font-size:13px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;}
+.section-btn{font-size:13px;color:var(--primary);background:none;border:none;cursor:pointer;font-weight:500;}
+/* Chips */
+.chips{display:flex;gap:8px;padding:10px 14px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;}
+.chips::-webkit-scrollbar{display:none;}
+.chip{flex-shrink:0;padding:6px 14px;border-radius:20px;font-size:13px;border:1.5px solid var(--border);background:var(--bg2);color:var(--text2);cursor:pointer;transition:all .2s;font-weight:500;}
+.chip.active{background:var(--primary);border-color:var(--primary);color:#fff;}
+/* Calendar */
+.cal-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px;}
+.cal-title{font-size:17px;font-weight:700;color:var(--text);}
+.cal-nav-btn{background:none;border:none;font-size:22px;cursor:pointer;color:var(--text2);padding:6px 10px;border-radius:50%;transition:background .2s;}
+.cal-nav-btn:active{background:var(--primary-light);}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:0;}
+.cal-day-header{text-align:center;font-size:11px;font-weight:600;color:var(--text3);padding:6px 0;}
+.cal-day-header:first-child{color:#E53935;}
+.cal-day-header:last-child{color:#1565C0;}
+.cal-cell{min-height:50px;display:flex;flex-direction:column;align-items:center;padding:4px 2px;cursor:pointer;transition:background .15s;position:relative;}
+.cal-cell:active{background:var(--primary-light);}
+.cal-cell.today .cal-date{background:var(--primary);color:#fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;}
+.cal-cell.other-month .cal-date{color:var(--text3);}
+.cal-cell.sunday .cal-date{color:#E53935;}
+.cal-cell.saturday .cal-date{color:#1565C0;}
+.cal-cell.today.sunday .cal-date,.cal-cell.today.saturday .cal-date{color:#fff;}
+.cal-date{font-size:13px;font-weight:500;height:26px;width:26px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.cal-dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;max-width:32px;margin-top:1px;}
+.cal-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+/* Forms */
+.form-group{margin-bottom:16px;}
+.form-label{font-size:13px;font-weight:600;color:var(--text2);margin-bottom:6px;display:block;}
+.form-input,.form-select,.form-textarea{width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:15px;color:var(--text);background:var(--bg2);outline:none;transition:border-color .2s;font-family:inherit;}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--primary);}
+.form-textarea{resize:vertical;min-height:80px;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:13px 20px;border-radius:var(--radius);font-size:15px;font-weight:600;border:none;cursor:pointer;transition:all .2s;-webkit-user-select:none;user-select:none;}
+.btn-primary{background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#fff;box-shadow:0 4px 12px rgba(255,107,157,0.3);}
+.btn-primary:active{transform:scale(0.97);box-shadow:0 2px 6px rgba(255,107,157,0.2);}
+.btn-secondary{background:var(--primary-light);color:var(--primary-dark);}
+.btn-outline{background:transparent;color:var(--primary);border:1.5px solid var(--primary);}
+.btn-danger{background:#FFE0E0;color:#E53935;}
+.btn-line{background:#00B900;color:#fff;box-shadow:0 4px 12px rgba(0,185,0,0.25);}
+.btn-full{width:100%;}
+.btn-sm{padding:8px 14px;font-size:13px;border-radius:var(--radius-sm);}
+/* Modal/Sheet */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:200;opacity:0;pointer-events:none;transition:opacity .25s;display:flex;align-items:flex-end;justify-content:center;}
+.overlay.open{opacity:1;pointer-events:all;}
+.sheet{background:var(--bg2);border-radius:24px 24px 0 0;width:100%;max-width:480px;max-height:92dvh;overflow-y:auto;padding:0;transform:translateY(100%);transition:transform .3s cubic-bezier(0.32,0.72,0,1);}
+.overlay.open .sheet{transform:translateY(0);}
+.sheet-handle{width:40px;height:4px;background:var(--border);border-radius:2px;margin:10px auto 0;}
+.sheet-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 12px;}
+.sheet-title{font-size:17px;font-weight:700;color:var(--text);}
+.sheet-close{background:none;border:none;font-size:22px;color:var(--text3);cursor:pointer;padding:4px;line-height:1;}
+.sheet-body{padding:0 20px 24px;}
+/* Upload Area */
+.upload-area{border:2px dashed var(--primary);border-radius:var(--radius);padding:32px 20px;text-align:center;cursor:pointer;background:var(--primary-light);transition:all .2s;margin:10px 0;}
+.upload-area:active{background:#FFB8D6;border-color:var(--primary-dark);}
+.upload-icon{font-size:48px;margin-bottom:8px;}
+.upload-text{font-size:15px;color:var(--primary-dark);font-weight:600;}
+.upload-sub{font-size:12px;color:var(--primary);margin-top:4px;}
+.upload-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0;}
+.upload-opt-btn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 10px;border-radius:var(--radius-sm);border:1.5px solid var(--border);background:var(--bg2);cursor:pointer;font-size:13px;color:var(--text2);font-weight:500;transition:all .2s;}
+.upload-opt-btn:active{background:var(--primary-light);border-color:var(--primary);}
+.upload-opt-btn .opt-icon{font-size:28px;}
+/* Preview */
+.preview-img{width:100%;border-radius:var(--radius-sm);margin:10px 0;max-height:300px;object-fit:contain;background:#f5f5f5;}
+/* Checklist */
+.check-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
+.check-item:last-child{border-bottom:none;}
+.check-box{width:22px;height:22px;border-radius:6px;border:2px solid var(--border);flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.check-box.checked{background:var(--primary);border-color:var(--primary);color:#fff;}
+.check-label{font-size:14px;flex:1;}
+.check-label.checked{text-decoration:line-through;color:var(--text3);}
+/* Print thumbnails */
+.prints-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 14px;}
+.print-thumb{aspect-ratio:3/4;border-radius:var(--radius-sm);overflow:hidden;cursor:pointer;background:#f0f0f0;position:relative;}
+.print-thumb img{width:100%;height:100%;object-fit:cover;}
+.print-thumb-label{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,0.6));color:#fff;font-size:10px;padding:12px 6px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+/* Settings */
+.child-item{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--bg2);border-radius:var(--radius-sm);margin:6px 14px;border:1px solid var(--border);}
+.child-color-dot{width:32px;height:32px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;font-weight:700;}
+.child-info{flex:1;}
+.child-name{font-size:15px;font-weight:600;}
+.child-grade{font-size:12px;color:var(--text3);}
+.delete-btn{background:none;border:none;color:var(--text3);font-size:20px;cursor:pointer;padding:6px;}
+/* Tabs */
+.tabs{display:flex;border-bottom:2px solid var(--border);margin:0 14px;}
+.tab-btn{flex:1;padding:12px;text-align:center;font-size:14px;font-weight:600;color:var(--text3);background:none;border:none;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .2s;}
+.tab-btn.active{color:var(--primary);border-bottom-color:var(--primary);}
+/* Detail */
+.detail-hero{padding:20px;background:linear-gradient(135deg,var(--primary-light),#FFF);}
+.detail-category{display:inline-block;font-size:11px;padding:3px 10px;border-radius:20px;background:var(--primary-light);color:var(--primary-dark);font-weight:600;margin-bottom:8px;}
+.detail-title{font-size:20px;font-weight:700;margin-bottom:8px;}
+.detail-meta{display:flex;flex-direction:column;gap:6px;}
+.detail-row{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text2);}
+.detail-icon{font-size:16px;width:20px;text-align:center;flex-shrink:0;}
+.detail-section{padding:14px 20px;border-bottom:1px solid var(--border);}
+.detail-section-title{font-size:13px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;}
+/* Loading */
+.loading-overlay{position:fixed;inset:0;background:rgba(255,255,255,0.85);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;}
+.spinner{width:40px;height:40px;border:3px solid var(--primary-light);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-text{font-size:14px;color:var(--text2);font-weight:500;}
+/* Empty state */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 20px;gap:12px;}
+.empty-icon{font-size:56px;opacity:.4;}
+.empty-text{font-size:15px;color:var(--text3);text-align:center;}
+/* Toast */
+.toast{position:fixed;bottom:calc(var(--nav-h) + 16px);left:50%;transform:translateX(-50%) translateY(20px);background:var(--text);color:#fff;padding:10px 20px;border-radius:20px;font-size:13px;z-index:999;opacity:0;transition:all .3s;white-space:nowrap;max-width:90vw;text-align:center;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+/* Item input list */
+.item-list{display:flex;flex-direction:column;gap:6px;margin-bottom:8px;}
+.item-row{display:flex;gap:6px;align-items:center;}
+.item-row .form-input{flex:1;}
+.item-remove{background:none;border:none;color:var(--text3);font-size:18px;cursor:pointer;padding:4px;flex-shrink:0;}
+.add-item-btn{display:flex;align-items:center;gap:6px;background:none;border:1.5px dashed var(--border);border-radius:var(--radius-sm);padding:10px 14px;color:var(--text3);font-size:13px;cursor:pointer;width:100%;transition:all .2s;}
+.add-item-btn:active{background:var(--primary-light);border-color:var(--primary);color:var(--primary);}
+/* Color picker */
+.color-options{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;}
+.color-opt{width:36px;height:36px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:all .2s;flex-shrink:0;}
+.color-opt.selected{border-color:var(--text);transform:scale(1.1);}
+/* Badge */
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;}
+/* Notification toggle */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border);}
+.toggle-label{font-size:14px;color:var(--text);}
+.toggle{width:44px;height:26px;background:var(--border);border-radius:13px;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0;border:none;}
+.toggle.on{background:var(--primary);}
+.toggle::after{content:'';position:absolute;width:20px;height:20px;background:#fff;border-radius:50%;top:3px;left:3px;transition:transform .2s;box-shadow:0 1px 4px rgba(0,0,0,0.2);}
+.toggle.on::after{transform:translateX(18px);}
+/* History chip */
+.history-item{background:var(--bg);border-radius:var(--radius-sm);padding:10px 12px;margin:6px 0;font-size:13px;border-left:3px solid var(--primary);}
+.history-date{font-size:11px;color:var(--text3);margin-bottom:2px;}
+.history-change{color:var(--text);}
+.change-add{color:#2E7D32;font-weight:600;}
+.change-modify{color:#F57F17;font-weight:600;}
+/* API key */
+.api-key-wrap{display:flex;gap:8px;align-items:center;}
+.api-key-wrap .form-input{font-family:monospace;font-size:13px;}
+/* Page header */
+.page-pad{padding:14px;}
+/* Divider */
+.divider{height:8px;background:var(--bg);margin:0;}
+/* No print notice */
+.notice{background:var(--primary-light);border-radius:var(--radius-sm);padding:12px 14px;font-size:13px;color:var(--primary-dark);margin:10px 14px;}
+
+/* Responsive */
+@media(min-width:480px){
+  .overlay{align-items:center;}
+  .sheet{border-radius:24px;max-height:85vh;margin-bottom:40px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Header -->
+  <header id="app-header">
+    <h1 id="page-title">おたより箱</h1>
+    <div class="header-actions" id="header-actions"></div>
+  </header>
+
+  <!-- Main Content -->
+  <main id="main-content">
+    <!-- Home Screen -->
+    <div id="screen-home" class="screen active">
+      <div id="home-content"></div>
+    </div>
+    <!-- Calendar Screen -->
+    <div id="screen-calendar" class="screen">
+      <div id="calendar-content"></div>
+    </div>
+    <!-- Add Screen -->
+    <div id="screen-add" class="screen">
+      <div id="add-content"></div>
+    </div>
+    <!-- Prints Screen -->
+    <div id="screen-prints" class="screen">
+      <div id="prints-content"></div>
+    </div>
+    <!-- Settings Screen -->
+    <div id="screen-settings" class="screen">
+      <div id="settings-content"></div>
+    </div>
+  </main>
+
+  <!-- Bottom Nav -->
+  <nav id="bottom-nav">
+    <button class="nav-item active" data-screen="home">
+      <span class="nav-icon">🏠</span>
+      <span>ホーム</span>
+    </button>
+    <button class="nav-item" data-screen="calendar">
+      <span class="nav-icon">📅</span>
+      <span>カレンダー</span>
+    </button>
+    <button class="nav-item-add" onclick="App.showAddSheet()">
+      <div class="add-circle">＋</div>
+    </button>
+    <button class="nav-item" data-screen="prints">
+      <span class="nav-icon">📋</span>
+      <span>おたより</span>
+    </button>
+    <button class="nav-item" data-screen="settings">
+      <span class="nav-icon">⚙️</span>
+      <span>設定</span>
+    </button>
+  </nav>
+</div>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loading" style="display:none;">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loading-text">AIが読み取り中…</div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Event Detail Sheet -->
+<div class="overlay" id="detail-overlay" onclick="App.closeSheet('detail-overlay')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div class="sheet-handle"></div>
+    <div id="detail-content"></div>
+  </div>
+</div>
+
+<!-- Day Events Sheet -->
+<div class="overlay" id="day-overlay" onclick="App.closeSheet('day-overlay')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div class="sheet-handle"></div>
+    <div id="day-content"></div>
+  </div>
+</div>
+
+<!-- Add Event Sheet (Add screen trigger) -->
+<div class="overlay" id="add-overlay" onclick="App.closeSheet('add-overlay')">
+  <div class="sheet" style="max-height:96dvh;" onclick="event.stopPropagation()">
+    <div class="sheet-handle"></div>
+    <div id="add-sheet-content"></div>
+  </div>
+</div>
+
+<!-- Error Dialog -->
+<div class="overlay" id="error-overlay" onclick="App.closeError()">
+  <div class="sheet" onclick="event.stopPropagation()" style="max-height:70dvh;">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <span class="sheet-title" style="color:#E53935;">⚠️ エラーが発生しました</span>
+      <button class="sheet-close" onclick="App.closeError()">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div id="error-ja" style="background:#FFF8E1;border:1px solid #FFE082;border-radius:10px;padding:14px;margin-bottom:12px;font-size:14px;color:#5D4037;line-height:1.6;"></div>
+      <div style="background:#FFF3F3;border:1px solid #FFCDD2;border-radius:10px;padding:14px;margin-bottom:16px;">
+        <div style="font-size:11px;color:#999;margin-bottom:6px;">エラー詳細（英語）</div>
+        <div id="error-msg" style="font-size:12px;color:#777;word-break:break-all;line-height:1.6;font-family:monospace;"></div>
+      </div>
+      <button class="btn btn-primary btn-full" onclick="App.copyError()" style="margin-bottom:10px;">📋 エラーをコピー</button>
+      <button class="btn btn-outline btn-full" onclick="App.closeError()">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- Image Viewer -->
+<div class="overlay" id="img-overlay" onclick="App.closeSheet('img-overlay')">
+  <div class="sheet" onclick="event.stopPropagation()" style="background:transparent;border-radius:0;max-height:100dvh;">
+    <div style="display:flex;justify-content:flex-end;padding:12px 16px;">
+      <button onclick="App.closeSheet('img-overlay')" style="background:rgba(0,0,0,0.5);border:none;color:#fff;font-size:24px;border-radius:50%;width:40px;height:40px;cursor:pointer;">✕</button>
+    </div>
+    <div id="img-content" style="display:flex;align-items:center;justify-content:center;padding:10px;"></div>
+  </div>
+</div>
+
+<!-- Child Edit Sheet -->
+<div class="overlay" id="child-overlay" onclick="App.closeSheet('child-overlay')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div class="sheet-handle"></div>
+    <div id="child-edit-content"></div>
+  </div>
+</div>
+
+<input type="file" id="file-input" accept="image/*,application/pdf" style="display:none;" multiple>
+<input type="file" id="camera-input" accept="image/*" capture="environment" style="display:none;">
+
+<script>
+// ========== DATA ==========
+const CHILD_COLORS = ['#FF6B9D','#4A90E2','#5BB85D','#F5A623','#9B59B6','#E74C3C','#1ABC9C','#E67E22'];
+const CATEGORIES = ['学校','クラブ','習い事','PTA','病院','その他'];
+const REPEAT_OPTIONS = ['なし','毎週','毎月','毎年'];
+
+const App = {
+state: {
+  children: [],
+  events: [],
+  prints: [],
+  settings: { googleApiKey: '', notifyBefore: '1', globalNotify: false, customCategories: [], geminiModel: '' },
+  currentScreen: 'home',
+  calendarDate: new Date(),
+  homeFilter: 'all',
+  printsFilter: 'all',
+  calFilter: 'all',
+  addTab: 'print',
+  pendingExtracted: null,
+  pendingFile: null,
+  editingEventId: null,
+},
+
+// ========== INIT ==========
+init() {
+  this.load();
+  this.bindNav();
+  this.renderAll();
+  this.renderScreen(this.state.currentScreen);
+},
+
+load() {
+  try {
+    const s = localStorage.getItem('otayoribox_v3');
+    if (s) {
+      const d = JSON.parse(s);
+      Object.assign(this.state, d);
+      this.state.calendarDate = new Date();
+      this.state.calFilter = 'all'; // 常に全員表示でスタート
+    }
+  } catch(e) {}
+},
+
+save() {
+  try {
+    const d = { ...this.state };
+    delete d.calendarDate;
+    localStorage.setItem('otayoribox_v3', JSON.stringify(d));
+  } catch(e) {
+    // 画像データを除いて再試行
+    try {
+      const d = { ...this.state };
+      delete d.calendarDate;
+      const printsNoData = (d.prints || []).map(p => ({ ...p, data: null }));
+      d.prints = printsNoData;
+      localStorage.setItem('otayoribox_v3', JSON.stringify(d));
+      this.toast('⚠️ 容量不足のためプリント画像を省いて保存しました');
+    } catch(e2) {
+      this.toast('❌ 保存失敗: ストレージが不足しています');
+    }
+  }
+},
+
+addSampleData() {
+  const c1 = this.uid();
+  const c2 = this.uid();
+  this.state.children = [
+    { id: c1, name: '太郎', grade: '小学3年生', color: '#4A90E2' },
+    { id: c2, name: '花子', grade: '小学1年生', color: '#FF6B9D' }
+  ];
+  const now = new Date();
+  const d = (days) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
+  const fmt = (dt) => dt.toISOString();
+  this.state.events = [
+    { id: this.uid(), childId: c1, name: 'サッカー試合', datetime: fmt(d(2)), endDatetime: null, location: '△△公園', items: ['ユニフォーム','水筒','タオル'], cost: '', submissions: [], deadline: null, category: 'クラブ', notes: '集合は8:30', prints: [], history: [], reminder: true, createdAt: fmt(d(-5)) },
+    { id: this.uid(), childId: c2, name: 'ピアノ発表会', datetime: fmt(d(5)), endDatetime: null, location: '市民ホール', items: ['楽譜','ドレス','黒靴'], cost: '500', submissions: [{ name: '参加申込書', deadline: fmt(d(1)) }], deadline: fmt(d(1)), category: '習い事', notes: '13:00開演', prints: [], history: [], reminder: true, createdAt: fmt(d(-3)) },
+    { id: this.uid(), childId: c1, name: '運動会', datetime: fmt(d(14)), endDatetime: null, location: '○○小学校', items: ['お弁当','レジャーシート','帽子','タオル'], cost: '', submissions: [{ name: '参加申込書', deadline: fmt(d(7)) }], deadline: fmt(d(7)), category: '学校', notes: '雨天順延', prints: [], history: [], reminder: true, createdAt: fmt(d(-1)) },
+    { id: this.uid(), childId: c2, name: '遠足', datetime: fmt(d(14)), endDatetime: null, location: '××公園', items: ['お弁当','水筒','リュック','敷物'], cost: '300', submissions: [], deadline: null, category: '学校', notes: '8:30集合', prints: [], history: [], reminder: false, createdAt: fmt(d(-2)) },
+    { id: this.uid(), childId: c1, name: 'PTA総会', datetime: fmt(d(20)), endDatetime: null, location: '学校体育館', items: [], cost: '', submissions: [{ name: '出欠確認票', deadline: fmt(d(10)) }], deadline: fmt(d(10)), category: 'PTA', notes: '', prints: [], history: [], reminder: false, createdAt: fmt(d(-1)) },
+  ];
+  this.save();
+},
+
+uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); },
+
+// ========== NAV ==========
+bindNav() {
+  document.querySelectorAll('.nav-item[data-screen]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      this.showScreen(btn.dataset.screen);
+    });
+  });
+},
+
+showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(`screen-${name}`).classList.add('active');
+  document.querySelectorAll('.nav-item[data-screen]').forEach(b => {
+    b.classList.toggle('active', b.dataset.screen === name);
+  });
+  this.state.currentScreen = name;
+  this.renderScreen(name);
+  this.updateHeader(name);
+},
+
+updateHeader(name) {
+  const titles = { home: 'おたより箱', calendar: 'カレンダー', add: '追加', prints: 'おたより一覧', settings: '設定' };
+  document.getElementById('page-title').textContent = titles[name] || 'おたより箱';
+  const actions = document.getElementById('header-actions');
+  if (name === 'home') {
+    actions.innerHTML = `<button class="header-btn" onclick="App.shareMonth()" title="今月の行事を共有">📤</button>`;
+  } else {
+    actions.innerHTML = '';
+  }
+},
+
+renderAll() {
+  this.updateHeader(this.state.currentScreen);
+},
+
+renderScreen(name) {
+  const map = { home: 'renderHome', calendar: 'renderCalendar', add: 'renderAdd', prints: 'renderPrints', settings: 'renderSettings' };
+  if (this.state.editingEventId && name === 'add') { this.renderAddForEdit(); return; }
+  if (map[name]) this[map[name]]();
+},
+
+// ========== HOME ==========
+renderHome() {
+  const el = document.getElementById('home-content');
+  const now = new Date();
+  const cutoff = new Date(now.getTime() + 30 * 24 * 3600000);
+
+  let events = this.state.events
+    .filter(e => new Date(e.datetime) >= now && new Date(e.datetime) <= cutoff)
+    .sort((a,b) => new Date(a.datetime) - new Date(b.datetime));
+
+  if (this.state.homeFilter !== 'all') {
+    events = events.filter(e => e.childId === this.state.homeFilter);
+  }
+
+  // Urgent items (within 3 days)
+  const urgent = this.state.events.filter(e => {
+    const dt = new Date(e.datetime);
+    const diff = (dt - now) / 86400000;
+    if (e.deadline) {
+      const ddiff = (new Date(e.deadline) - now) / 86400000;
+      return ddiff >= 0 && ddiff <= 3;
+    }
+    return diff >= 0 && diff <= 3;
+  }).sort((a,b) => new Date(a.datetime) - new Date(b.datetime));
+
+  let html = '';
+
+  // Filters
+  html += `<div class="chips">`;
+  html += `<div class="chip ${this.state.homeFilter==='all'?'active':''}" onclick="App.setHomeFilter('all')">全員</div>`;
+  this.state.children.forEach(c => {
+    html += `<div class="chip ${this.state.homeFilter===c.id?'active':''}" onclick="App.setHomeFilter('${c.id}')" style="${this.state.homeFilter===c.id?`background:${c.color};border-color:${c.color};`:`border-color:${c.color};color:${c.color};`}">${c.name}</div>`;
+  });
+  html += `</div>`;
+
+  // Urgent section
+  if (urgent.length > 0) {
+    html += `<div class="section-header"><span class="section-title">⚠️ まもなく</span></div>`;
+    urgent.forEach(e => { html += this.renderEventCard(e, true); });
+    html += `<div class="divider"></div>`;
+  }
+
+  // Timeline
+  html += `<div class="section-header"><span class="section-title">📆 直近の行事</span><button class="section-btn" onclick="App.shareMonth()">📤 今月を共有</button></div>`;
+
+  if (events.length === 0) {
+    html += `<div class="empty"><div class="empty-icon">📭</div><div class="empty-text">予定がありません<br>プリントを撮影して登録しましょう！</div></div>`;
+  } else {
+    let lastDate = '';
+    events.forEach(e => {
+      const dt = new Date(e.datetime);
+      const dateStr = this.formatDateLabel(dt);
+      if (dateStr !== lastDate) {
+        html += `<div class="section-header" style="padding-top:8px;padding-bottom:2px;"><span style="font-size:13px;font-weight:700;color:var(--text)">${dateStr}</span></div>`;
+        lastDate = dateStr;
+      }
+      html += this.renderEventCard(e, false);
+    });
+  }
+
+  html += `<div style="height:20px;"></div>`;
+  el.innerHTML = html;
+},
+
+renderEventCard(e, urgent) {
+  const child = this.state.children.find(c => c.id === e.childId);
+  const color = child ? child.color : '#999';
+  const childName = child ? child.name : '不明';
+  const dt = new Date(e.datetime);
+  const now = new Date();
+  const diffDays = (dt - now) / 86400000;
+
+  let urgentBadge = '';
+  if (urgent) {
+    if (diffDays < 1) urgentBadge = `<span class="urgent-badge urgent-today">今日</span>`;
+    else if (diffDays < 3) urgentBadge = `<span class="urgent-badge urgent-soon">あと${Math.ceil(diffDays)}日</span>`;
+  }
+
+  return `<div class="event-card" onclick="App.showDetail('${e.id}')">
+    <div class="event-card-accent" style="background:${color};"></div>
+    <div class="event-card-body">
+      <div class="event-card-top">
+        <span class="event-card-name">${this.esc(e.name)}</span>
+        <span class="event-card-date">${this.formatTime(dt)}</span>
+      </div>
+      <div class="event-card-meta">
+        <span class="child-tag" style="background:${color}20;color:${color};">${childName}</span>
+        <span class="badge" style="background:${this.getCatColor(e.category)}20;color:${this.getCatColor(e.category)};font-size:11px;">${e.category||'その他'}</span>
+        ${e.location ? `<span class="event-card-loc">📍 ${this.esc(e.location)}</span>` : ''}
+        ${urgentBadge}
+      </div>
+      ${e.items && e.items.length > 0 ? `<div style="font-size:12px;color:var(--text3);margin-top:4px;">🎒 ${e.items.slice(0,3).map(i=>this.esc(i)).join('・')}${e.items.length>3?`…他${e.items.length-3}点`:''}</div>` : ''}
+    </div>
+  </div>`;
+},
+
+setHomeFilter(f) {
+  this.state.homeFilter = f;
+  this.renderHome();
+},
+
+// ========== CALENDAR ==========
+renderCalendar() {
+  const el = document.getElementById('calendar-content');
+  const cal = this.state.calendarDate || new Date();
+  const year = cal.getFullYear();
+  const month = cal.getMonth();
+
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0);
+  const startDow = firstDay.getDay();
+
+  let eventMap = {};
+  this.state.events.forEach(e => {
+    const dt = new Date(e.datetime);
+    if (dt.getFullYear() === year && dt.getMonth() === month) {
+      const key = dt.getDate();
+      if (!eventMap[key]) eventMap[key] = [];
+      eventMap[key].push(e);
+    }
+  });
+
+  const today = new Date();
+
+  let html = '';
+
+  // Filter chips
+  html += `<div class="chips">`;
+  html += `<div class="chip ${this.state.calFilter==='all'?'active':''}" onclick="App.setCalFilter('all')">全員</div>`;
+  this.state.children.forEach(c => {
+    html += `<div class="chip ${this.state.calFilter===c.id?'active':''}" onclick="App.setCalFilter('${c.id}')" style="${this.state.calFilter===c.id?`background:${c.color};border-color:${c.color};`:`border-color:${c.color};color:${c.color};`}">${c.name}</div>`;
+  });
+  html += `</div>`;
+
+  // Month header
+  html += `<div class="cal-header">
+    <button class="cal-nav-btn" onclick="App.calPrev()">‹</button>
+    <span class="cal-title">${year}年${month+1}月</span>
+    <button class="cal-nav-btn" onclick="App.calNext()">›</button>
+  </div>`;
+
+  // Grid
+  html += `<div class="cal-grid">`;
+  const dows = ['日','月','火','水','木','金','土'];
+  dows.forEach((d,i) => html += `<div class="cal-day-header">${d}</div>`);
+
+  // Empty cells before first day
+  for (let i = 0; i < startDow; i++) {
+    html += `<div class="cal-cell other-month"><span class="cal-date"></span></div>`;
+  }
+
+  for (let d = 1; d <= lastDay.getDate(); d++) {
+    const dow = (startDow + d - 1) % 7;
+    const isToday = today.getFullYear() === year && today.getMonth() === month && today.getDate() === d;
+    const dayEvents = (eventMap[d] || []).filter(e => this.state.calFilter === 'all' || e.childId === this.state.calFilter);
+
+    let cls = 'cal-cell';
+    if (isToday) cls += ' today';
+    if (dow === 0) cls += ' sunday';
+    if (dow === 6) cls += ' saturday';
+
+    let dots = '';
+    const hasImportant = dayEvents.some(e => e.important);
+    const shown = dayEvents.slice(0, 3);
+    shown.forEach(e => {
+      const child = this.state.children.find(c => c.id === e.childId);
+      const color = child ? child.color : '#999';
+      dots += `<div style="width:5px;height:5px;border-radius:1px;background:${color};flex-shrink:0;"></div>`;
+    });
+
+    html += `<div class="${cls}" onclick="App.showDayEvents(${year},${month},${d})">
+      <div style="position:relative;width:26px;height:26px;flex-shrink:0;">
+        <span class="cal-date">${d}</span>
+        ${hasImportant ? '<span style="position:absolute;top:-1px;right:-5px;display:block;background:#E53935;color:#fff;font-size:7px;font-weight:900;border-radius:50%;width:10px;height:10px;line-height:10px;text-align:center;pointer-events:none;z-index:1;">!</span>' : ''}
+      </div>
+      ${dots ? `<div class="cal-dots">${dots}</div>` : ''}
+    </div>`;
+  }
+
+  html += `</div>`;
+
+  // 明日・明後日の予定
+  const now = new Date();
+  const tomorrowStart = new Date(now);
+  tomorrowStart.setDate(tomorrowStart.getDate() + 1);
+  tomorrowStart.setHours(0, 0, 0, 0);
+  const twoDaysEnd = new Date(now);
+  twoDaysEnd.setDate(twoDaysEnd.getDate() + 2);
+  twoDaysEnd.setHours(23, 59, 59, 999);
+
+  const upcomingAll = this.state.events
+    .filter(e => {
+      const dt = new Date(e.datetime);
+      return dt >= tomorrowStart && dt <= twoDaysEnd &&
+             (this.state.calFilter === 'all' || e.childId === this.state.calFilter);
+    })
+    .sort((a,b) => new Date(a.datetime) - new Date(b.datetime));
+
+  html += `<div class="section-header" style="margin-top:8px;">
+    <span class="section-title">📆 明日・明後日の予定</span>
+  </div>`;
+
+  if (upcomingAll.length === 0) {
+    html += `<div class="empty" style="padding:24px;"><div class="empty-icon" style="font-size:36px;">📅</div><div class="empty-text">明日・明後日の予定はありません</div></div>`;
+  } else {
+    upcomingAll.forEach(e => { html += this.renderEventCard(e, false); });
+  }
+
+  html += `<div style="height:20px;"></div>`;
+  el.innerHTML = html;
+},
+
+calPrev() {
+  const d = this.state.calendarDate || new Date();
+  this.state.calendarDate = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+  this.renderCalendar();
+},
+
+calNext() {
+  const d = this.state.calendarDate || new Date();
+  this.state.calendarDate = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+  this.renderCalendar();
+},
+
+setCalFilter(f) {
+  this.state.calFilter = f;
+  this.renderCalendar();
+},
+
+showDayEvents(year, month, day) {
+  const date = new Date(year, month, day);
+  const events = this.state.events.filter(e => {
+    const dt = new Date(e.datetime);
+    return dt.getFullYear() === year && dt.getMonth() === month && dt.getDate() === day;
+  }).sort((a,b) => new Date(a.datetime) - new Date(b.datetime));
+
+  const dayStr = `${month+1}月${day}日(${['日','月','火','水','木','金','土'][date.getDay()]})`;
+
+  let html = `<div class="sheet-header"><span class="sheet-title">${dayStr}の行事</span><button class="sheet-close" onclick="App.closeSheet('day-overlay')">✕</button></div>`;
+  html += `<div class="sheet-body">`;
+
+  if (events.length === 0) {
+    html += `<div class="empty" style="padding:24px 0;"><div class="empty-icon" style="font-size:36px;">📭</div><div class="empty-text">この日の行事はありません</div></div>`;
+  } else {
+    events.forEach(e => { html += this.renderEventCard(e, false); });
+  }
+
+  html += `<button class="btn btn-primary btn-full" style="margin-top:16px;" onclick="App.closeSheet('day-overlay');App.showAddSheetForDate('${date.toISOString()}')">＋ この日に追加</button>`;
+  html += `</div>`;
+
+  document.getElementById('day-content').innerHTML = html;
+  this.openSheet('day-overlay');
+},
+
+// ========== ADD SCREEN ==========
+renderAdd() {
+  const el = document.getElementById('add-content');
+  el.innerHTML = `<div style="padding:24px;text-align:center;">
+    <div style="font-size:48px;margin-bottom:12px;">📝</div>
+    <div style="font-size:16px;font-weight:600;color:var(--text2);margin-bottom:20px;">プリントや予定を追加しましょう</div>
+    <button class="btn btn-primary btn-full" onclick="App.showAddSheet()" style="margin-bottom:12px;">📷 プリントを撮影・アップロード</button>
+    <button class="btn btn-outline btn-full" onclick="App.showManualSheet()">✏️ 手動で入力</button>
+  </div>`;
+},
+
+showAddSheet(prefillDate) {
+  this.state.editingEventId = null;
+  this.state.pendingExtracted = null;
+  this.state.pendingFile = null;
+  this._prefillDate = prefillDate || null;
+  this.renderAddSheet('print');
+  this.openSheet('add-overlay');
+},
+
+showManualSheet(prefillDate) {
+  this.state.editingEventId = null;
+  this._prefillDate = prefillDate || null;
+  this.renderAddSheet('manual');
+  this.openSheet('add-overlay');
+},
+
+showAddSheetForDate(dateStr) {
+  this._prefillDate = dateStr;
+  this.showAddSheet(dateStr);
+},
+
+renderAddSheet(tab) {
+  this.state.addTab = tab;
+  const content = document.getElementById('add-sheet-content');
+
+  let html = `<div class="sheet-header">
+    <span class="sheet-title">行事を追加</span>
+    <button class="sheet-close" onclick="App.closeSheet('add-overlay')">✕</button>
+  </div>
+  <div style="padding:0 20px;">
+    <div class="tabs" style="margin:0 0 16px;">
+      <button class="tab-btn ${tab==='print'?'active':''}" onclick="App.renderAddSheet('print')">📷 プリントから</button>
+      <button class="tab-btn ${tab==='manual'?'active':''}" onclick="App.renderAddSheet('manual')">✏️ 手動で入力</button>
+    </div>
+  </div>`;
+
+  if (tab === 'print') {
+    html += this.renderPrintTab();
+  } else {
+    html += this.renderManualTab();
+  }
+
+  content.innerHTML = html;
+  this.bindAddSheetEvents();
+},
+
+renderPrintTab() {
+  const hasFile = this.state.pendingFile;
+  const extracted = this.state.pendingExtracted;
+
+  if (!this.state.settings.googleApiKey) {
+    return `<div class="sheet-body">
+      <div class="notice">💡 プリント読み取りにはGoogle APIキーが必要です。設定画面から入力してください。</div>
+      <button class="btn btn-outline btn-full" style="margin-top:12px;" onclick="App.closeSheet('add-overlay');App.showScreen('settings')">設定へ</button>
+    </div>`;
+  }
+
+  // 抽出済み → 複数イベント確認画面
+  if (extracted) {
+    return `<div class="sheet-body">${this.renderMultiEventForm(extracted)}</div>`;
+  }
+
+  const children = this.state.children;
+  const selectedChild = this.state.pendingChildId || (children.length > 0 ? children[0].id : '');
+  if (!this.state.pendingChildId && children.length > 0) this.state.pendingChildId = children[0].id;
+
+  const allCats = [...new Set([...CATEGORIES, ...(this.state.settings.customCategories || [])])];
+  const selCat = this.state.pendingCategory || allCats[0];
+
+  let html = `<div class="sheet-body">`;
+
+  // ── STEP1: 誰の？
+  html += `<div class="form-group">
+    <label class="form-label">👶 誰のプリントですか？</label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;" id="child-selector">`;
+  children.forEach(c => {
+    const sel = selectedChild === c.id;
+    html += `<button type="button" class="btn btn-sm"
+      style="${sel ? `background:${c.color};color:#fff;` : `background:${c.color}20;color:${c.color};border:1.5px solid ${c.color};`}"
+      onclick="App.selectPendingChild('${c.id}')" data-child-id="${c.id}">${c.name}</button>`;
+  });
+  if (children.length === 0) html += `<div style="font-size:13px;color:var(--text3);">先に設定から子どもを登録してください</div>`;
+  html += `</div></div>`;
+
+  // ── STEP2: 何の？（カテゴリ）
+  html += `<div class="form-group">
+    <label class="form-label">🏷️ 何のプリントですか？</label>
+    <div class="chips" style="padding:0;flex-wrap:wrap;gap:6px;margin-bottom:8px;" id="cat-chips">`;
+  allCats.forEach(cat => {
+    const sel = selCat === cat;
+    html += `<div class="chip ${sel ? 'active' : ''}" onclick="App.selectPendingCat('${cat}')" data-cat="${cat}">${cat}</div>`;
+  });
+  html += `</div>
+    <div style="display:flex;gap:8px;">
+      <input class="form-input" type="text" id="custom-cat-input" placeholder="新しいカテゴリを追加（例：サッカー）" style="flex:1;">
+      <button class="btn btn-secondary btn-sm" onclick="App.addCustomCat()">追加</button>
+    </div>
+  </div>`;
+
+  // ── STEP3: プリントアップロード
+  if (!hasFile) {
+    html += `<div class="upload-options">
+      <button class="upload-opt-btn" onclick="document.getElementById('camera-input').click()">
+        <span class="opt-icon">📷</span><span>カメラで撮影</span>
+      </button>
+      <button class="upload-opt-btn" onclick="document.getElementById('file-input').click()">
+        <span class="opt-icon">🖼️</span><span>ファイルを選択</span>
+      </button>
+    </div>
+    <div style="text-align:center;font-size:12px;color:var(--text3);margin-top:4px;">対応: JPEG・PNG・PDF</div>`;
+  } else {
+    if (hasFile.type && hasFile.type.startsWith('image/')) {
+      html += `<img class="preview-img" src="${hasFile.preview}" alt="preview">`;
+    } else {
+      html += `<div style="background:#f5f5f5;border-radius:var(--radius-sm);padding:20px;text-align:center;margin:10px 0;">
+        <div style="font-size:36px;">📄</div>
+        <div style="font-size:13px;color:var(--text2);margin-top:6px;">${this.esc(hasFile.name)}</div>
+      </div>`;
+    }
+    html += `<button class="btn btn-primary btn-full" onclick="App.analyzeFile()" style="margin-bottom:10px;">🤖 AIで日程をすべて読み取る</button>
+    <button class="btn btn-outline btn-full" onclick="App.clearPendingFile()">別のファイルを選択</button>`;
+  }
+
+  html += `</div>`;
+  return html;
+},
+
+renderMultiEventForm(data) {
+  const events = data.events || [];
+  const commonItems = data.commonItems || [];
+  const child = this.state.children.find(c => c.id === this.state.pendingChildId);
+  const color = child ? child.color : '#999';
+  const category = this.state.pendingCategory || data.category || 'その他';
+
+  let html = `<div style="background:var(--primary-light);border-radius:var(--radius-sm);padding:12px;margin-bottom:14px;font-size:13px;color:var(--primary-dark);">
+    ✅ <strong>${events.length}件の日程</strong>を読み取りました。追加する日程を選択してください。
+  </div>`;
+
+  // 子ども・カテゴリ表示
+  html += `<div style="display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap;">
+    ${child ? `<span class="child-tag" style="background:${color}20;color:${color};">${child.name}</span>` : ''}
+    <span class="badge" style="background:${this.getCatColor(category)}20;color:${this.getCatColor(category)};">${category}</span>
+    <button class="btn btn-sm btn-outline" onclick="App.clearPendingFile()" style="margin-left:auto;font-size:11px;">← 戻る</button>
+  </div>`;
+
+  // 共通持ち物
+  if (commonItems.length > 0) {
+    html += `<div style="background:#f5f5f5;border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:12px;font-size:13px;">
+      🎒 <strong>共通の持ち物：</strong>${commonItems.map(i => this.esc(i)).join('・')}
+    </div>`;
+  }
+
+  // 全選択・全解除
+  html += `<div style="display:flex;gap:8px;margin-bottom:8px;">
+    <button class="btn btn-sm btn-secondary" onclick="App.selectAllEvents(true)">すべて選択</button>
+    <button class="btn btn-sm btn-outline" onclick="App.selectAllEvents(false)">すべて解除</button>
+  </div>`;
+
+  // イベント一覧
+  if (events.length === 0) {
+    html += `<div class="notice">日程を読み取れませんでした。手動で追加してください。</div>`;
+  } else {
+    html += `<div id="multi-events-list">`;
+    events.forEach((e, i) => {
+      const dt = e.datetime ? new Date(e.datetime) : null;
+      const dateStr = dt ? this.formatFull(dt) : '日時不明';
+      const checked = (this.state.pendingEventSelections || {})[i] !== false;
+      html += `<div class="card-sm" style="margin:6px 0;border-left:3px solid ${color};">
+        <div style="display:flex;align-items:flex-start;gap:10px;">
+          <div class="check-box ${checked ? 'checked' : ''}" style="flex-shrink:0;margin-top:2px;" onclick="App.toggleEventSelection(${i})">✓</div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:14px;font-weight:600;margin-bottom:4px;">${this.esc(e.name || '予定')}</div>
+            <div style="font-size:12px;color:var(--text2);">📅 ${dateStr}</div>
+            ${e.location ? `<div style="font-size:12px;color:var(--text3);">📍 ${this.esc(e.location)}</div>` : ''}
+            ${e.items && e.items.length > 0 ? `<div style="font-size:12px;color:var(--text3);">🎒 ${e.items.map(x=>this.esc(x)).join('・')}</div>` : ''}
+            ${e.notes ? `<div style="font-size:12px;color:var(--text3);">📋 ${this.esc(e.notes)}</div>` : ''}
+          </div>
+        </div>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  const selectedCount = events.filter((_, i) => (this.state.pendingEventSelections || {})[i] !== false).length;
+  html += `<button class="btn btn-primary btn-full" onclick="App.saveMultipleEvents()" style="margin-top:14px;margin-bottom:6px;">
+    💾 選択した${selectedCount}件を登録する
+  </button>`;
+
+  return html;
+},
+
+renderManualTab(prefill) {
+  const p = prefill || {};
+  const dateVal = p.datetime ? new Date(p.datetime).toISOString().slice(0,16) : (this._prefillDate ? new Date(this._prefillDate).toISOString().slice(0,16) : '');
+
+  let html = `<div class="sheet-body">`;
+  html += this.renderEventForm(p, dateVal);
+  html += `<button class="btn btn-primary btn-full" onclick="App.saveManualEvent()" style="margin-top:8px;margin-bottom:16px;">💾 保存する</button>`;
+  html += `</div>`;
+  return html;
+},
+
+renderEventForm(p, dateVal) {
+  const children = this.state.children;
+  const selectedChild = p.childId || (children.length > 0 ? children[0].id : '');
+
+  let html = `<div id="event-form">`;
+
+  // Child selector
+  html += `<div class="form-group">
+    <label class="form-label">👶 子どもを選択</label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;" id="child-selector">`;
+  children.forEach(c => {
+    const sel = selectedChild === c.id;
+    html += `<button type="button" class="btn btn-sm"
+      style="${sel ? `background:${c.color};color:#fff;` : `background:${c.color}20;color:${c.color};border:1.5px solid ${c.color};`}"
+      onclick="App.selectChild('${c.id}')" data-child-id="${c.id}">${c.name}</button>`;
+  });
+  if (children.length === 0) {
+    html += `<div style="font-size:13px;color:var(--text3);">先に設定から子どもを登録してください</div>`;
+  }
+  html += `</div>
+    <input type="hidden" id="form-child-id" value="${selectedChild}">
+  </div>`;
+
+  // Category
+  html += `<div class="form-group">
+    <label class="form-label">🏷️ カテゴリ</label>
+    <select class="form-select" id="form-category">`;
+  CATEGORIES.forEach(cat => {
+    html += `<option value="${cat}" ${(p.category||'学校')===cat?'selected':''}>${cat}</option>`;
+  });
+  html += `</select></div>`;
+
+  // Event name
+  html += `<div class="form-group">
+    <label class="form-label">📌 行事名 <span style="color:var(--primary)">*</span></label>
+    <input class="form-input" type="text" id="form-name" placeholder="例：運動会、ピアノ発表会" value="${this.esc(p.name||'')}">
+  </div>`;
+
+  // Date/time
+  html += `<div class="form-group form-row">
+    <div>
+      <label class="form-label">📅 日時</label>
+      <input class="form-input" type="datetime-local" id="form-datetime" value="${dateVal}">
+    </div>
+    <div>
+      <label class="form-label">終了時刻</label>
+      <input class="form-input" type="datetime-local" id="form-enddatetime" value="${p.endDatetime ? new Date(p.endDatetime).toISOString().slice(0,16) : ''}">
+    </div>
+  </div>`;
+
+  // Location
+  html += `<div class="form-group">
+    <label class="form-label">📍 場所</label>
+    <input class="form-input" type="text" id="form-location" placeholder="例：学校体育館、市民ホール" value="${this.esc(p.location||'')}">
+  </div>`;
+
+  // Items
+  html += `<div class="form-group">
+    <label class="form-label">🎒 持ち物</label>
+    <div class="item-list" id="items-list">`;
+  const items = p.items && p.items.length > 0 ? p.items : [''];
+  items.forEach((item, i) => {
+    html += this.renderItemRow(item, i);
+  });
+  html += `</div>
+    <button type="button" class="add-item-btn" onclick="App.addItem('items-list', 'item-')">＋ 追加</button>
+  </div>`;
+
+  // Cost
+  html += `<div class="form-group">
+    <label class="form-label">💰 費用</label>
+    <input class="form-input" type="number" id="form-cost" placeholder="例：500" value="${p.cost||''}" inputmode="numeric">
+  </div>`;
+
+  // Submissions
+  html += `<div class="form-group">
+    <label class="form-label">📝 提出物・締め切り</label>
+    <div id="submissions-list">`;
+  const subs = p.submissions && p.submissions.length > 0 ? p.submissions : [];
+  subs.forEach((sub, i) => {
+    html += this.renderSubmissionRow(sub, i);
+  });
+  html += `</div>
+    <button type="button" class="add-item-btn" onclick="App.addSubmission()">＋ 提出物を追加</button>
+  </div>`;
+
+  // Notes
+  html += `<div class="form-group">
+    <label class="form-label">📋 メモ</label>
+    <textarea class="form-textarea" id="form-notes" placeholder="その他のメモ">${this.esc(p.notes||'')}</textarea>
+  </div>`;
+
+  // Reminder
+  const rt = p.reminderTiming || '1440';
+  html += `<div class="form-group">
+    <div class="toggle-row">
+      <span class="toggle-label">🔔 リマインド通知</span>
+      <button type="button" class="toggle ${p.reminder?'on':''}" id="form-reminder"
+        onclick="this.classList.toggle('on');document.getElementById('form-rtrow').style.display=this.classList.contains('on')?'flex':'none'"></button>
+    </div>
+    <div id="form-rtrow" style="margin-top:8px;display:${p.reminder?'flex':'none'};align-items:center;gap:8px;">
+      <span style="font-size:13px;color:#666;white-space:nowrap;">タイミング：</span>
+      <select class="form-select" id="form-reminder-timing" style="flex:1;">
+        <option value="180" ${rt==='180'?'selected':''}>3時間前</option>
+        <option value="360" ${rt==='360'?'selected':''}>6時間前</option>
+        <option value="1440" ${rt==='1440'?'selected':''}>1日前</option>
+        <option value="2880" ${rt==='2880'?'selected':''}>2日前</option>
+        <option value="10080" ${rt==='10080'?'selected':''}>1週間前</option>
+      </select>
+    </div>
+  </div>`;
+
+  html += `</div>`;
+  return html;
+},
+
+renderItemRow(val, idx) {
+  return `<div class="item-row" id="item-row-${idx}">
+    <input class="form-input" type="text" placeholder="持ち物を入力" value="${this.esc(val)}" data-item="${idx}">
+    <button type="button" class="item-remove" onclick="this.parentElement.remove()">✕</button>
+  </div>`;
+},
+
+renderSubmissionRow(sub, idx) {
+  return `<div class="item-row" id="sub-row-${idx}" style="flex-wrap:wrap;gap:6px;">
+    <input class="form-input" type="text" placeholder="提出物名" value="${this.esc(sub.name||'')}" style="flex:1;min-width:120px;" data-sub-name="${idx}">
+    <input class="form-input" type="date" value="${sub.deadline ? new Date(sub.deadline).toISOString().slice(0,10) : ''}" style="flex:1;min-width:120px;" data-sub-deadline="${idx}">
+    <button type="button" class="item-remove" onclick="this.parentElement.remove()">✕</button>
+  </div>`;
+},
+
+renderExtractedForm(data) {
+  let html = `<div style="background:var(--primary-light);border-radius:var(--radius-sm);padding:12px;margin-bottom:14px;font-size:13px;color:var(--primary-dark);">
+    ✅ AIが読み取りました。内容を確認・修正してください。
+  </div>`;
+
+  // Child selector（プリント選択時に選んだ子どもを初期選択）
+  const children = this.state.children;
+  const preSelected = this.state.pendingChildId || (children.length > 0 ? children[0].id : '');
+  html += `<div class="form-group">
+    <label class="form-label">👶 子どもを選択</label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">`;
+  children.forEach(c => {
+    const sel = c.id === preSelected;
+    html += `<button type="button" class="btn btn-sm"
+      style="${sel ? `background:${c.color};color:#fff;` : `background:${c.color}20;color:${c.color};border:1.5px solid ${c.color};`}"
+      onclick="App.selectChild('${c.id}')" data-child-id="${c.id}">${c.name}</button>`;
+  });
+  html += `</div>
+    <input type="hidden" id="form-child-id" value="${preSelected}">
+  </div>`;
+
+  html += this.renderEventFormFromExtracted(data);
+
+  html += `<button class="btn btn-primary btn-full" onclick="App.saveExtracted()" style="margin-top:8px;margin-bottom:4px;">💾 保存する</button>`;
+  html += `<button class="btn btn-outline btn-full" onclick="App.clearPendingFile()" style="margin-bottom:16px;">← 撮り直す</button>`;
+
+  return html;
+},
+
+renderEventFormFromExtracted(data) {
+  let html = ``;
+  const dateVal = data.datetime ? new Date(data.datetime).toISOString().slice(0,16) : '';
+  const endDateVal = data.endDatetime ? new Date(data.endDatetime).toISOString().slice(0,16) : '';
+
+  html += `<div class="form-group">
+    <label class="form-label">🏷️ カテゴリ</label>
+    <select class="form-select" id="form-category">`;
+  CATEGORIES.forEach(cat => {
+    html += `<option value="${cat}" ${(data.category||'学校')===cat?'selected':''}>${cat}</option>`;
+  });
+  html += `</select></div>`;
+
+  html += `<div class="form-group">
+    <label class="form-label">📌 行事名</label>
+    <input class="form-input" type="text" id="form-name" value="${this.esc(data.eventName||'')}">
+  </div>`;
+
+  html += `<div class="form-group form-row">
+    <div><label class="form-label">📅 日時</label>
+    <input class="form-input" type="datetime-local" id="form-datetime" value="${dateVal}"></div>
+    <div><label class="form-label">終了</label>
+    <input class="form-input" type="datetime-local" id="form-enddatetime" value="${endDateVal}"></div>
+  </div>`;
+
+  html += `<div class="form-group">
+    <label class="form-label">📍 場所</label>
+    <input class="form-input" type="text" id="form-location" value="${this.esc(data.location||'')}">
+  </div>`;
+
+  html += `<div class="form-group">
+    <label class="form-label">🎒 持ち物</label>
+    <div class="item-list" id="items-list">`;
+  const items = data.items && data.items.length > 0 ? data.items : [''];
+  items.forEach((item, i) => { html += this.renderItemRow(item, i); });
+  html += `</div>
+    <button type="button" class="add-item-btn" onclick="App.addItem('items-list','item-')">＋ 追加</button>
+  </div>`;
+
+  html += `<div class="form-group">
+    <label class="form-label">💰 費用</label>
+    <input class="form-input" type="number" id="form-cost" value="${data.cost||''}" inputmode="numeric">
+  </div>`;
+
+  html += `<div class="form-group">
+    <label class="form-label">📝 提出物・締め切り</label>
+    <div id="submissions-list">`;
+  const subs = data.submissions || [];
+  subs.forEach((sub, i) => { html += this.renderSubmissionRow(sub, i); });
+  html += `</div>
+    <button type="button" class="add-item-btn" onclick="App.addSubmission()">＋ 追加</button>
+  </div>`;
+
+  html += `<div class="form-group">
+    <label class="form-label">📋 メモ</label>
+    <textarea class="form-textarea" id="form-notes">${this.esc(data.notes||'')}</textarea>
+  </div>`;
+
+  html += `<div class="form-group">
+    <div class="toggle-row">
+      <span class="toggle-label">🔔 リマインド通知</span>
+      <button type="button" class="toggle on" id="form-reminder"
+        onclick="this.classList.toggle('on');document.getElementById('form-rtrow').style.display=this.classList.contains('on')?'flex':'none'"></button>
+    </div>
+    <div id="form-rtrow" style="margin-top:8px;display:flex;align-items:center;gap:8px;">
+      <span style="font-size:13px;color:#666;white-space:nowrap;">タイミング：</span>
+      <select class="form-select" id="form-reminder-timing" style="flex:1;">
+        <option value="180">3時間前</option>
+        <option value="360">6時間前</option>
+        <option value="1440" selected>1日前</option>
+        <option value="2880">2日前</option>
+        <option value="10080">1週間前</option>
+      </select>
+    </div>
+  </div>`;
+
+  return html;
+},
+
+bindAddSheetEvents() {
+  const fileInput = document.getElementById('file-input');
+  const cameraInput = document.getElementById('camera-input');
+  if (fileInput) {
+    fileInput.onchange = (e) => this.handleFileSelect(e.target.files[0]);
+  }
+  if (cameraInput) {
+    cameraInput.onchange = (e) => this.handleFileSelect(e.target.files[0]);
+  }
+},
+
+handleFileSelect(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const original = e.target.result;
+    // PDFはそのまま
+    if (file.type === 'application/pdf') {
+      this.state.pendingFile = { name: file.name, type: file.type, data: original.split(',')[1], preview: null, mimeType: file.type };
+      this.renderAddSheet('print');
+      return;
+    }
+    // 画像は圧縮してからAPIへ送る
+    const img = new Image();
+    img.onload = () => {
+      const MAX = 768;
+      let w = img.width, h = img.height;
+      if (w > MAX || h > MAX) {
+        if (w > h) { h = Math.round(h * MAX / w); w = MAX; }
+        else { w = Math.round(w * MAX / h); h = MAX; }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      const compressed = canvas.toDataURL('image/jpeg', 0.6);
+      this.state.pendingFile = { name: file.name, type: 'image/jpeg', data: compressed.split(',')[1], preview: compressed, mimeType: 'image/jpeg' };
+      this.renderAddSheet('print');
+    };
+    img.src = original;
+  };
+  reader.readAsDataURL(file);
+  document.getElementById('file-input').value = '';
+  document.getElementById('camera-input').value = '';
+},
+
+clearPendingFile() {
+  this.state.pendingFile = null;
+  this.state.pendingExtracted = null;
+  this.state.pendingEventSelections = {};
+  this.renderAddSheet('print');
+},
+
+async analyzeFile() {
+  const file = this.state.pendingFile;
+  if (!file) return;
+
+  const apiKey = this.state.settings.googleApiKey;
+  if (!apiKey) {
+    this.toast('APIキーを設定してください');
+    return;
+  }
+
+  this.showLoading('AIが読み取り中…');
+
+  const today = new Date();
+  const todayStr = `${today.getFullYear()}年${today.getMonth()+1}月${today.getDate()}日`;
+  const thisYear = today.getFullYear();
+  const nextYear = thisYear + 1;
+
+  const prompt = `あなたは学校や習い事のお知らせプリントを解析するAIです。
+今日の日付は${todayStr}です。
+
+このプリントに含まれるすべての日程・予定を個別に抽出してください。
+1枚のプリントに複数の日程が含まれる場合（年間予定表・月間予定など）は、すべての日程を個別のオブジェクトとして列挙してください。
+必ず以下のJSON形式のみで回答してください。他のテキストは一切含めないでください。
+存在しない情報はnullまたは空配列にしてください。
+
+【年の推定ルール】
+- プリントに年が明記されている場合はその年を使う
+- 年が書かれていない場合は今日(${todayStr})から最も近い未来の日付になるよう年を補完する
+  例：今日が2026年4月8日で「4月15日」とあれば→2026年4月15日
+  例：今日が2026年4月8日で「3月10日」とあれば→2027年3月10日（来年の方が近い）
+- 絶対に2020年や過去の年を使わないこと。最低でも${thisYear}年以降にすること
+
+{
+  "events": [
+    {
+      "name": "予定名（例：練習、試合、発表会など）",
+      "datetime": "ISO 8601形式（例：${thisYear}-10-15T09:00:00）またはnull",
+      "endDatetime": "終了日時またはnull",
+      "location": "場所またはnull",
+      "items": ["この日程固有の持ち物"],
+      "cost": "費用の数値のみまたはnull",
+      "notes": "この日程のメモまたはnull"
+    }
+  ],
+  "commonItems": ["全日程共通の持ち物"],
+  "notes": "全体的なメモまたはnull"
+}`;
+
+  // モデルフォールバックリスト（先頭が優先、失敗時に次へ）
+  const userModel = this.state.settings.geminiModel || 'gemini-2.0-flash';
+  const FALLBACK_MODELS = ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-2.5-flash'];
+  const modelList = [userModel, ...FALLBACK_MODELS.filter(m => m !== userModel)];
+
+  // リトライ＆モデル自動切り替え付きAPI呼び出し
+  const callApi = async (retryCount = 0, modelIndex = 0) => {
+    const parts = [];
+    parts.push({ inline_data: { mime_type: file.mimeType || 'image/jpeg', data: file.data } });
+    parts.push({ text: prompt });
+
+    const model = modelList[modelIndex] || modelList[0];
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts }] })
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      const msg = err.error?.message || `HTTPエラー ${res.status}`;
+      const nextIdx = modelIndex + 1;
+      const hasNext = nextIdx < modelList.length;
+
+      // モデルが見つからない(404)→即座に次のモデルへ切り替え
+      if (res.status === 404 && hasNext) {
+        this.showLoading(`🔄 ${model}が利用不可 → ${modelList[nextIdx]}で再試行中…`);
+        await new Promise(r => setTimeout(r, 800));
+        return callApi(0, nextIdx);
+      }
+      // 混雑(503)・レート制限(429)→まず同モデルでリトライ（最大2回）
+      if ((res.status === 503 || res.status === 429) && retryCount < 2) {
+        const retryMatch = msg.match(/retry in ([\d.]+)s/i);
+        const suggestedWait = retryMatch ? Math.ceil(parseFloat(retryMatch[1])) * 1000 : 0;
+        const wait = suggestedWait || (retryCount + 1) * 10000;
+        const waitSec = Math.round(wait / 1000);
+        this.showLoading(`⏳ ${model}：${waitSec}秒後に再試行… (${retryCount+1}/2)`);
+        await new Promise(r => setTimeout(r, wait));
+        return callApi(retryCount + 1, modelIndex);
+      }
+      // リトライ上限に達したが次のモデルがある→モデル切り替え
+      if ((res.status === 503 || res.status === 429) && hasNext) {
+        this.showLoading(`🔄 ${model}の上限超過 → ${modelList[nextIdx]}に切り替え中…`);
+        await new Promise(r => setTimeout(r, 2000));
+        return callApi(0, nextIdx);
+      }
+      throw new Error(msg);
+    }
+    return res.json();
+  };
+
+  try {
+    const data = await callApi();
+    const text = data.candidates[0].content.parts[0].text;
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+
+    if (!jsonMatch) throw new Error('JSONの解析に失敗しました');
+
+    const parsed = JSON.parse(jsonMatch[0]);
+    this.state.pendingEventSelections = {};
+    (parsed.events || []).forEach((_, i) => { this.state.pendingEventSelections[i] = true; });
+    this.state.pendingExtracted = parsed;
+    this.hideLoading();
+    this.renderAddSheet('print');
+
+  } catch(e) {
+    this.hideLoading();
+    this.showError(e.message);
+    console.error(e);
+  }
+},
+
+collectFormData() {
+  const childId = document.getElementById('form-child-id')?.value || '';
+  const category = document.getElementById('form-category')?.value || '';
+  const name = document.getElementById('form-name')?.value?.trim() || '';
+  const datetime = document.getElementById('form-datetime')?.value || '';
+  const enddatetime = document.getElementById('form-enddatetime')?.value || '';
+  const location = document.getElementById('form-location')?.value?.trim() || '';
+  const cost = document.getElementById('form-cost')?.value || '';
+  const notes = document.getElementById('form-notes')?.value?.trim() || '';
+  const reminder = document.getElementById('form-reminder')?.classList.contains('on') || false;
+  const reminderTiming = document.getElementById('form-reminder-timing')?.value || '1440';
+
+  // Items
+  const items = [];
+  document.querySelectorAll('#items-list [data-item]').forEach(input => {
+    if (input.value.trim()) items.push(input.value.trim());
+  });
+
+  // Submissions
+  const submissions = [];
+  const subNameInputs = document.querySelectorAll('#submissions-list [data-sub-name]');
+  const subDeadlineInputs = document.querySelectorAll('#submissions-list [data-sub-deadline]');
+  for (let i = 0; i < subNameInputs.length; i++) {
+    const sName = subNameInputs[i].value.trim();
+    const sDl = subDeadlineInputs[i] ? subDeadlineInputs[i].value : '';
+    if (sName) {
+      submissions.push({ name: sName, deadline: sDl ? new Date(sDl).toISOString() : null });
+    }
+  }
+
+  return { childId, category, name, datetime: datetime ? new Date(datetime).toISOString() : null,
+           endDatetime: enddatetime ? new Date(enddatetime).toISOString() : null,
+           location, items, cost, submissions, notes, reminder, reminderTiming };
+},
+
+saveManualEvent() {
+  const data = this.collectFormData();
+  if (!data.name) { this.toast('行事名を入力してください'); return; }
+  if (!data.childId) { this.toast('子どもを選択してください'); return; }
+
+  const event = {
+    id: this.uid(),
+    ...data,
+    deadline: data.submissions.length > 0 ? data.submissions[0].deadline : null,
+    prints: [],
+    history: [],
+    createdAt: new Date().toISOString()
+  };
+
+  this.state.events.push(event);
+  this.save();
+  this.closeSheet('add-overlay');
+  this.state.pendingFile = null;
+  this.state.pendingExtracted = null;
+  this.toast('予定を追加しました ✓');
+  this.renderScreen(this.state.currentScreen);
+},
+
+saveExtracted() {
+  const data = this.collectFormData();
+  if (!data.name) { this.toast('行事名を入力してください'); return; }
+  if (!data.childId) { this.toast('子どもを選択してください'); return; }
+
+  // Store print image
+  const printId = this.uid();
+  const print = {
+    id: printId,
+    childId: data.childId,
+    data: this.state.pendingFile ? this.state.pendingFile.preview : null,
+    name: this.state.pendingFile ? this.state.pendingFile.name : 'プリント',
+    createdAt: new Date().toISOString()
+  };
+  this.state.prints.push(print);
+
+  const event = {
+    id: this.uid(),
+    ...data,
+    deadline: data.submissions.length > 0 ? data.submissions[0].deadline : null,
+    prints: [printId],
+    history: [],
+    createdAt: new Date().toISOString()
+  };
+
+  this.state.events.push(event);
+  this.save();
+  this.closeSheet('add-overlay');
+  this.state.pendingFile = null;
+  this.state.pendingExtracted = null;
+  this.toast('プリントから登録しました ✓');
+  this.renderScreen(this.state.currentScreen);
+},
+
+addItem(listId, prefix) {
+  const list = document.getElementById(listId);
+  if (!list) return;
+  const idx = list.children.length;
+  const div = document.createElement('div');
+  div.innerHTML = this.renderItemRow('', idx);
+  list.appendChild(div.firstElementChild);
+},
+
+addSubmission() {
+  const list = document.getElementById('submissions-list');
+  if (!list) return;
+  const idx = list.children.length;
+  const div = document.createElement('div');
+  div.innerHTML = this.renderSubmissionRow({name:'',deadline:null}, idx);
+  list.appendChild(div.firstElementChild);
+},
+
+selectChild(id) {
+  const el = document.getElementById('form-child-id');
+  if (el) el.value = id;
+  document.querySelectorAll('[data-child-id]').forEach(btn => {
+    const cid = btn.dataset.childId;
+    const c = this.state.children.find(x => x.id === cid);
+    if (!c) return;
+    if (cid === id) {
+      btn.style.background = c.color;
+      btn.style.color = '#fff';
+      btn.style.borderColor = c.color;
+    } else {
+      btn.style.background = c.color + '20';
+      btn.style.color = c.color;
+      btn.style.borderColor = c.color;
+    }
+  });
+},
+
+selectPendingChild(id) {
+  this.state.pendingChildId = id;
+  this.selectChild(id);
+  // ボタンの見た目を更新（child-selectorエリア内）
+  document.querySelectorAll('#child-selector [data-child-id]').forEach(btn => {
+    const cid = btn.dataset.childId;
+    const c = this.state.children.find(x => x.id === cid);
+    if (!c) return;
+    if (cid === id) {
+      btn.style.background = c.color;
+      btn.style.color = '#fff';
+    } else {
+      btn.style.background = c.color + '20';
+      btn.style.color = c.color;
+    }
+  });
+},
+
+selectPendingCat(cat) {
+  this.state.pendingCategory = cat;
+  document.querySelectorAll('#cat-chips [data-cat]').forEach(el => {
+    el.classList.toggle('active', el.dataset.cat === cat);
+  });
+},
+
+addCustomCat() {
+  const input = document.getElementById('custom-cat-input');
+  const val = input?.value?.trim();
+  if (!val) return;
+  if (!this.state.settings.customCategories) this.state.settings.customCategories = [];
+  if (!this.state.settings.customCategories.includes(val)) {
+    this.state.settings.customCategories.push(val);
+    this.save();
+  }
+  this.state.pendingCategory = val;
+  this.renderAddSheet('print');
+},
+
+toggleEventSelection(idx) {
+  if (!this.state.pendingEventSelections) this.state.pendingEventSelections = {};
+  this.state.pendingEventSelections[idx] = !this.state.pendingEventSelections[idx];
+  this.renderAddSheet('print');
+},
+
+selectAllEvents(checked) {
+  const events = this.state.pendingExtracted?.events || [];
+  this.state.pendingEventSelections = {};
+  events.forEach((_, i) => { this.state.pendingEventSelections[i] = checked; });
+  this.renderAddSheet('print');
+},
+
+saveMultipleEvents() {
+  const extracted = this.state.pendingExtracted;
+  if (!extracted) return;
+  const events = extracted.events || [];
+  const commonItems = extracted.commonItems || [];
+  const childId = this.state.pendingChildId;
+  const category = this.state.pendingCategory || extracted.category || 'その他';
+
+  if (!childId) { this.toast('子どもを選択してください'); return; }
+
+  const selections = this.state.pendingEventSelections || {};
+  const toSave = events.filter((_, i) => selections[i] !== false);
+  if (toSave.length === 0) { this.toast('1件以上選択してください'); return; }
+
+  // プリント画像を保存
+  const printId = this.uid();
+  if (this.state.pendingFile) {
+    this.state.prints.push({ id: printId, childId, data: this.state.pendingFile.preview, name: this.state.pendingFile.name, createdAt: new Date().toISOString() });
+  }
+
+  // 日付なしイベントは今日の日付をセット・過去年は修正
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  toSave.forEach(e => {
+    const allItems = [...new Set([...commonItems, ...(e.items || [])])];
+    let dtStr = e.datetime;
+    if (!dtStr || isNaN(new Date(dtStr))) {
+      dtStr = now.toISOString();
+    } else {
+      // AIが過去の年（2025年以前）を返した場合、月日を保持しつつ最も近い未来の年に修正
+      const dt = new Date(dtStr);
+      if (dt.getFullYear() < currentYear) {
+        dt.setFullYear(currentYear);
+        // それでも過去なら来年に
+        if (dt < now) dt.setFullYear(currentYear + 1);
+        dtStr = dt.toISOString();
+      }
+    }
+    this.state.events.push({
+      id: this.uid(),
+      childId,
+      category,
+      name: e.name || '予定',
+      datetime: dtStr,
+      endDatetime: e.endDatetime || null,
+      location: e.location || '',
+      items: allItems,
+      cost: e.cost || '',
+      submissions: [],
+      deadline: null,
+      notes: e.notes || (extracted.notes || ''),
+      prints: this.state.pendingFile ? [printId] : [],
+      history: [],
+      reminder: true,
+      reminderTiming: '1440',
+      createdAt: new Date().toISOString()
+    });
+  });
+
+  this.save();
+
+  // 保存後：最初のイベントの月にカレンダーを移動して表示
+  const firstValidDate = toSave.map(e => new Date(e.datetime)).find(d => !isNaN(d));
+  if (firstValidDate) {
+    this.state.calendarDate = new Date(firstValidDate.getFullYear(), firstValidDate.getMonth(), 1);
+  }
+
+  this.state.pendingFile = null;
+  this.state.pendingExtracted = null;
+  this.state.pendingEventSelections = {};
+  this.closeSheet('add-overlay');
+  this.toast(`${toSave.length}件の予定を登録しました ✓`);
+
+  // カレンダー画面に切り替えて確認しやすくする
+  this.showScreen('calendar');
+},
+
+// ========== EVENT DETAIL ==========
+showDetail(eventId) {
+  const event = this.state.events.find(e => e.id === eventId);
+  if (!event) return;
+
+  const child = this.state.children.find(c => c.id === event.childId);
+  const color = child ? child.color : '#999';
+  const childName = child ? child.name : '不明';
+  const dt = new Date(event.datetime);
+
+  let html = `<div class="sheet-header">
+    <span class="sheet-title">行事詳細</span>
+    <button class="sheet-close" onclick="App.closeSheet('detail-overlay')">✕</button>
+  </div>`;
+
+  html += `<div class="detail-hero" style="border-top:4px solid ${color};">
+    <div class="detail-category" style="background:${color}20;color:${color};">${event.category||'その他'}</div>
+    <div class="detail-title">${this.esc(event.name)}</div>
+    <div class="detail-meta">
+      <div class="detail-row"><span class="detail-icon">👶</span><span style="color:${color};font-weight:600;">${childName}</span></div>
+      <div class="detail-row"><span class="detail-icon">📅</span><span>${this.formatFull(dt)}</span>${event.endDatetime ? `<span>〜${this.formatTime(new Date(event.endDatetime))}</span>` : ''}</div>
+      ${event.location ? `<div class="detail-row"><span class="detail-icon">📍</span><span>${this.esc(event.location)}</span></div>` : ''}
+      ${event.cost ? `<div class="detail-row"><span class="detail-icon">💰</span><span>${parseInt(event.cost).toLocaleString()}円</span></div>` : ''}
+    </div>
+  </div>`;
+
+  // Items checklist
+  if (event.items && event.items.length > 0) {
+    html += `<div class="detail-section">
+      <div class="detail-section-title">🎒 持ち物チェックリスト</div>`;
+    event.items.forEach((item, i) => {
+      const checked = event.checkedItems && event.checkedItems[i];
+      html += `<div class="check-item" onclick="App.toggleCheck('${event.id}', ${i})">
+        <div class="check-box ${checked ? 'checked' : ''}">✓</div>
+        <span class="check-label ${checked ? 'checked' : ''}">${this.esc(item)}</span>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  // Submissions
+  if (event.submissions && event.submissions.length > 0) {
+    html += `<div class="detail-section">
+      <div class="detail-section-title">📝 提出物・締め切り</div>`;
+    event.submissions.forEach(sub => {
+      const dl = sub.deadline ? new Date(sub.deadline) : null;
+      const isUrgent = dl && (dl - new Date()) / 86400000 <= 3;
+      html += `<div class="detail-row" style="margin-bottom:8px;">
+        <span class="detail-icon">📌</span>
+        <span>${this.esc(sub.name)}</span>
+        ${dl ? `<span style="font-size:12px;${isUrgent ? 'color:#E53935;font-weight:600;' : 'color:var(--text3);'}">締切: ${dl.getMonth()+1}/${dl.getDate()}</span>` : ''}
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  // Notes
+  if (event.notes) {
+    html += `<div class="detail-section">
+      <div class="detail-section-title">📋 メモ</div>
+      <div style="font-size:14px;color:var(--text);white-space:pre-wrap;">${this.esc(event.notes)}</div>
+    </div>`;
+  }
+
+  // Prints
+  const prints = this.state.prints.filter(p => (event.prints || []).includes(p.id));
+  html += `<div class="detail-section">
+    <div class="detail-section-title">📸 プリント画像 (${prints.length}枚)</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">`;
+  prints.forEach(p => {
+    if (p.data) {
+      html += `<div style="width:72px;height:96px;border-radius:8px;overflow:hidden;cursor:pointer;background:#f0f0f0;" onclick="App.viewImage('${p.id}')">
+        <img src="${p.data}" style="width:100%;height:100%;object-fit:cover;">
+      </div>`;
+    }
+  });
+  html += `</div>
+    <button class="btn btn-outline btn-sm" onclick="App.addPrintToEvent('${event.id}')">📷 プリントを追加</button>
+  </div>`;
+
+  // History
+  if (event.history && event.history.length > 0) {
+    html += `<div class="detail-section">
+      <div class="detail-section-title">🔄 更新履歴</div>`;
+    event.history.slice(-3).reverse().forEach(h => {
+      html += `<div class="history-item">
+        <div class="history-date">${new Date(h.date).toLocaleString('ja')}</div>
+        <div class="history-change ${h.type === 'add' ? 'change-add' : 'change-modify'}">${this.esc(h.desc)}</div>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  // 通知・重要設定
+  const rtiming = event.reminderTiming || '1440';
+  html += `<div class="detail-section">
+    <div class="detail-section-title">⚙️ この行事の設定</div>
+    <div class="toggle-row">
+      <span class="toggle-label">🔔 リマインド通知</span>
+      <button class="toggle ${event.reminder ? 'on' : ''}" onclick="App.toggleEventReminder('${event.id}', this)"></button>
+    </div>
+    <div id="detail-rtrow" style="margin:6px 0 10px;display:${event.reminder ? 'flex' : 'none'};align-items:center;gap:8px;padding-left:2px;">
+      <span style="font-size:13px;color:#666;white-space:nowrap;">タイミング：</span>
+      <select class="form-select" style="flex:1;" onchange="App.setReminderTiming('${event.id}', this.value)">
+        <option value="180" ${rtiming==='180'?'selected':''}>3時間前</option>
+        <option value="360" ${rtiming==='360'?'selected':''}>6時間前</option>
+        <option value="1440" ${rtiming==='1440'?'selected':''}>1日前</option>
+        <option value="2880" ${rtiming==='2880'?'selected':''}>2日前</option>
+        <option value="10080" ${rtiming==='10080'?'selected':''}>1週間前</option>
+      </select>
+    </div>
+    <div class="toggle-row">
+      <span class="toggle-label">🔴 重要マーク（カレンダーに赤バッジ表示）</span>
+      <button class="toggle ${event.important ? 'on' : ''}" onclick="App.toggleEventImportant('${event.id}', this)"></button>
+    </div>
+  </div>`;
+
+  // Actions
+  html += `<div style="padding:16px 20px;display:flex;flex-direction:column;gap:10px;">
+    <button class="btn btn-line btn-full" onclick="App.shareEventToLine('${event.id}')">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="white"><path d="M10 2C5.6 2 2 5 2 8.7c0 2.4 1.4 4.5 3.6 5.8l-.8 2.9 3-1.6c.7.2 1.4.3 2.2.3 4.4 0 8-3 8-6.7S14.4 2 10 2z"/></svg>
+      LINEで共有
+    </button>
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-secondary" style="flex:1;" onclick="App.editEvent('${event.id}')">✏️ 編集</button>
+      <button class="btn btn-danger" style="flex:1;" onclick="App.deleteEvent('${event.id}')">🗑️ 削除</button>
+    </div>
+    <div style="height:8px;"></div>
+  </div>`;
+
+  document.getElementById('detail-content').innerHTML = html;
+  this.openSheet('detail-overlay');
+},
+
+toggleEventReminder(eventId, btn) {
+  const event = this.state.events.find(e => e.id === eventId);
+  if (!event) return;
+  event.reminder = !event.reminder;
+  btn.classList.toggle('on', event.reminder);
+  const rtrow = document.getElementById('detail-rtrow');
+  if (rtrow) rtrow.style.display = event.reminder ? 'flex' : 'none';
+  this.save();
+  this.toast(event.reminder ? '🔔 通知をONにしました' : '🔕 通知をOFFにしました');
+},
+
+setReminderTiming(eventId, timing) {
+  const event = this.state.events.find(e => e.id === eventId);
+  if (!event) return;
+  event.reminderTiming = timing;
+  this.save();
+  const labels = {'180':'3時間前','360':'6時間前','1440':'1日前','2880':'2日前','10080':'1週間前'};
+  this.toast(`⏰ 通知タイミング：${labels[timing] || timing}`);
+},
+
+toggleEventImportant(eventId, btn) {
+  const event = this.state.events.find(e => e.id === eventId);
+  if (!event) return;
+  event.important = !event.important;
+  btn.classList.toggle('on', event.important);
+  this.save();
+  this.toast(event.important ? '❗ 重要マークをつけました' : '重要マークを外しました');
+},
+
+toggleCheck(eventId, itemIdx) {
+  const event = this.state.events.find(e => e.id === eventId);
+  if (!event) return;
+  if (!event.checkedItems) event.checkedItems = {};
+  event.checkedItems[itemIdx] = !event.checkedItems[itemIdx];
+  this.save();
+  this.showDetail(eventId);
+},
+
+editEvent(eventId) {
+  this.state.editingEventId = eventId;
+  this.closeSheet('detail-overlay');
+  setTimeout(() => {
+    this.renderAddSheetForEdit(eventId);
+    this.openSheet('add-overlay');
+  }, 300);
+},
+
+renderAddSheetForEdit(eventId) {
+  const event = this.state.events.find(e => e.id === eventId);
+  if (!event) return;
+
+  const content = document.getElementById('add-sheet-content');
+  let html = `<div class="sheet-header">
+    <span class="sheet-title">行事を編集</span>
+    <button class="sheet-close" onclick="App.closeSheet('add-overlay')">✕</button>
+  </div><div style="padding:0 20px 24px;">`;
+
+  html += this.renderEventForm(event, event.datetime ? new Date(event.datetime).toISOString().slice(0,16) : '');
+  html += `<button class="btn btn-primary btn-full" onclick="App.saveEditedEvent('${eventId}')" style="margin-top:8px;margin-bottom:4px;">💾 更新する</button>`;
+  html += `</div>`;
+  content.innerHTML = html;
+
+  // Set selected child
+  setTimeout(() => { if (event.childId) this.selectChild(event.childId); }, 50);
+},
+
+saveEditedEvent(eventId) {
+  const event = this.state.events.find(e => e.id === eventId);
+  if (!event) return;
+
+  const data = this.collectFormData();
+  if (!data.name) { this.toast('行事名を入力してください'); return; }
+
+  // Detect changes for history
+  const changes = [];
+  if (data.datetime !== event.datetime) changes.push({ type: 'modify', desc: `日時変更: ${this.formatFull(new Date(data.datetime))}`, date: new Date().toISOString() });
+  if (data.location !== event.location) changes.push({ type: 'modify', desc: `場所変更: ${data.location}`, date: new Date().toISOString() });
+  const newItems = JSON.stringify(data.items);
+  const oldItems = JSON.stringify(event.items);
+  if (newItems !== oldItems) changes.push({ type: 'add', desc: `持ち物更新`, date: new Date().toISOString() });
+
+  Object.assign(event, data, {
+    deadline: data.submissions.length > 0 ? data.submissions[0].deadline : null,
+    history: [...(event.history || []), ...changes]
+  });
+
+  this.state.editingEventId = null;
+  this.save();
+  this.closeSheet('add-overlay');
+  this.toast('更新しました ✓');
+  this.renderScreen(this.state.currentScreen);
+},
+
+deleteEvent(eventId) {
+  if (!confirm('この行事を削除しますか？')) return;
+  this.state.events = this.state.events.filter(e => e.id !== eventId);
+  this.save();
+  this.closeSheet('detail-overlay');
+  this.toast('削除しました');
+  this.renderScreen(this.state.currentScreen);
+},
+
+addPrintToEvent(eventId) {
+  this._addPrintEventId = eventId;
+  document.getElementById('file-input').onchange = (e) => {
+    if (e.target.files[0]) this.handleAddPrint(e.target.files[0], eventId);
+    document.getElementById('file-input').value = '';
+  };
+  document.getElementById('file-input').click();
+},
+
+async handleAddPrint(file, eventId) {
+  const event = this.state.events.find(e => e.id === eventId);
+  if (!event) return;
+
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    const original = e.target.result;
+
+    const processData = async (data, mimeType) => {
+      const printId = this.uid();
+      this.state.prints.push({ id: printId, childId: event.childId, data, name: file.name, createdAt: new Date().toISOString() });
+      if (!event.prints) event.prints = [];
+      event.prints.push(printId);
+      event.history = [...(event.history || []), { type: 'add', desc: 'プリントを追加', date: new Date().toISOString() }];
+
+      if (this.state.settings.googleApiKey) {
+        this.showLoading('差分を確認中…');
+        try {
+          const b64 = data.split(',')[1];
+          const extracted = await this.callClaudeForAnalysis(b64, mimeType);
+          this.hideLoading();
+          if (extracted) {
+            const changes = this.detectChanges(event, extracted);
+            if (changes.length > 0) {
+              changes.forEach(c => event.history.push(c));
+              this.toast(`📢 変更を検出: ${changes[0].desc}`);
+            }
+          }
+        } catch(e) { this.hideLoading(); }
+      }
+
+      this.save();
+      this.showDetail(eventId);
+      this.toast('プリントを追加しました ✓');
+    };
+
+    // 画像は圧縮してから処理
+    if (file.type.startsWith('image/')) {
+      const img = new Image();
+      img.onload = () => {
+        const MAX = 768;
+        let w = img.width, h = img.height;
+        if (w > MAX || h > MAX) {
+          if (w > h) { h = Math.round(h * MAX / w); w = MAX; }
+          else { w = Math.round(w * MAX / h); h = MAX; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        const compressed = canvas.toDataURL('image/jpeg', 0.6);
+        processData(compressed, 'image/jpeg');
+      };
+      img.src = original;
+    } else {
+      processData(original, file.type);
+    }
+  };
+  reader.readAsDataURL(file);
+},
+
+detectChanges(event, newData) {
+  const changes = [];
+  if (newData.datetime && event.datetime) {
+    const oldDt = new Date(event.datetime);
+    const newDt = new Date(newData.datetime);
+    if (Math.abs(oldDt - newDt) > 3600000) {
+      changes.push({ type: 'modify', desc: `日程変更: ${this.formatFull(newDt)}`, date: new Date().toISOString() });
+    }
+  }
+  if (newData.items && newData.items.length > 0) {
+    const newItems = newData.items.filter(i => !(event.items||[]).includes(i));
+    if (newItems.length > 0) {
+      changes.push({ type: 'add', desc: `持ち物追加: ${newItems.join('・')}`, date: new Date().toISOString() });
+    }
+  }
+  return changes;
+},
+
+async callClaudeForAnalysis(b64, mimeType) {
+  const prompt = `このプリントから情報を抽出してJSON形式のみで回答してください。{"eventName":null,"datetime":null,"endDatetime":null,"location":null,"items":[],"cost":null,"submissions":[],"category":null,"notes":null}`;
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${this.state.settings.geminiModel||'gemini-2.0-flash'}:generateContent?key=${this.state.settings.googleApiKey}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ contents: [{ parts: [{ inline_data: { mime_type: mimeType, data: b64 } }, { text: prompt }] }] })
+  });
+  if (!res.ok) return null;
+  const d = await res.json();
+  const m = d.candidates[0].content.parts[0].text.match(/\{[\s\S]*\}/);
+  return m ? JSON.parse(m[0]) : null;
+},
+
+viewImage(printId) {
+  const p = this.state.prints.find(x => x.id === printId);
+  if (!p || !p.data) return;
+  document.getElementById('img-content').innerHTML = `<img src="${p.data}" style="max-width:100%;max-height:80dvh;border-radius:12px;">`;
+  this.openSheet('img-overlay');
+},
+
+shareEventToLine(eventId) {
+  const event = this.state.events.find(e => e.id === eventId);
+  if (!event) return;
+  const child = this.state.children.find(c => c.id === event.childId);
+  const childName = child ? child.name : '';
+  const dt = new Date(event.datetime);
+
+  let text = `【${childName}】${event.name}\n`;
+  const timeStr = event.endDatetime
+    ? `${this.formatFull(dt)}〜${this.formatTime(new Date(event.endDatetime))}`
+    : this.formatFull(dt);
+  text += `📅 ${timeStr}\n`;
+  if (event.location) text += `📍 ${event.location}\n`;
+  if (event.items && event.items.length > 0) text += `🎒 持ち物：${event.items.join('・')}\n`;
+  if (event.cost) text += `💰 費用：${parseInt(event.cost).toLocaleString()}円\n`;
+  if (event.submissions && event.submissions.length > 0) {
+    event.submissions.forEach(sub => {
+      text += `📝 提出物：${sub.name}${sub.deadline ? `（締切：${new Date(sub.deadline).getMonth()+1}月${new Date(sub.deadline).getDate()}日）` : ''}\n`;
+    });
+  }
+
+  window.open(`https://line.me/R/msg/text/?${encodeURIComponent(text)}`);
+},
+
+// ========== PRINTS SCREEN ==========
+renderPrints() {
+  const el = document.getElementById('prints-content');
+  let prints = [...this.state.prints];
+
+  if (this.state.printsFilter !== 'all') {
+    prints = prints.filter(p => p.childId === this.state.printsFilter);
+  }
+
+  prints.sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+  let html = `<div class="chips">`;
+  html += `<div class="chip ${this.state.printsFilter==='all'?'active':''}" onclick="App.setPrintsFilter('all')">すべて</div>`;
+  this.state.children.forEach(c => {
+    html += `<div class="chip ${this.state.printsFilter===c.id?'active':''}" onclick="App.setPrintsFilter('${c.id}')" style="${this.state.printsFilter===c.id?`background:${c.color};border-color:${c.color};`:`border-color:${c.color};color:${c.color};`}">${c.name}</div>`;
+  });
+  html += `</div>`;
+
+  html += `<div class="section-header"><span class="section-title">📸 取り込み済み (${prints.length}枚)</span></div>`;
+
+  if (prints.length === 0) {
+    html += `<div class="empty"><div class="empty-icon">📭</div><div class="empty-text">プリントがありません<br>「＋」からプリントを読み込みましょう</div></div>`;
+  } else {
+    html += `<div class="prints-grid">`;
+    prints.forEach(p => {
+      const child = this.state.children.find(c => c.id === p.childId);
+      const color = child ? child.color : '#999';
+      const linkedEvents = this.state.events.filter(e => (e.prints||[]).includes(p.id));
+      const label = linkedEvents.length > 0 ? linkedEvents.map(e => e.name).join('・') : (p.name || 'プリント');
+      html += `<div class="print-thumb" style="position:relative;">`;
+      html += `<div onclick="App.viewImage('${p.id}')" style="width:100%;height:100%;position:absolute;inset:0;">`;
+      if (p.data) {
+        html += `<img src="${p.data}" loading="lazy" style="width:100%;height:100%;object-fit:cover;">`;
+      } else {
+        html += `<div style="height:100%;display:flex;align-items:center;justify-content:center;font-size:32px;">📄</div>`;
+      }
+      html += `</div>`;
+      html += `<button onclick="event.stopPropagation();App.confirmDeletePrint('${p.id}')"
+        style="position:absolute;top:4px;right:4px;background:rgba(0,0,0,0.55);border:none;color:#fff;border-radius:50%;width:26px;height:26px;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2;">✕</button>`;
+      html += `<div class="print-thumb-label" style="border-top:2px solid ${color};">${this.esc(label)}</div>`;
+      html += `</div>`;
+    });
+    html += `</div>`;
+  }
+
+  html += `<div style="height:20px;"></div>`;
+  el.innerHTML = html;
+},
+
+setPrintsFilter(f) {
+  this.state.printsFilter = f;
+  this.renderPrints();
+},
+
+confirmDeletePrint(printId) {
+  const p = this.state.prints.find(x => x.id === printId);
+  if (!p) return;
+  const linkedEvents = this.state.events.filter(e => (e.prints||[]).includes(printId));
+  const msg = linkedEvents.length > 0
+    ? `このプリントを削除しますか？\n\n関連する予定も削除されます：\n${linkedEvents.map(e=>'・'+e.name).join('\n')}`
+    : 'このプリントを削除しますか？';
+  if (!confirm(msg)) return;
+  this.deletePrint(printId);
+},
+
+deletePrint(printId) {
+  // プリントに紐づく予定を削除
+  const linkedEventIds = this.state.events
+    .filter(e => (e.prints||[]).includes(printId))
+    .map(e => e.id);
+  this.state.events = this.state.events.filter(e => !linkedEventIds.includes(e.id));
+  // プリント本体を削除
+  this.state.prints = this.state.prints.filter(p => p.id !== printId);
+  this.save();
+  this.renderPrints();
+  const msg = linkedEventIds.length > 0
+    ? `プリントと関連する${linkedEventIds.length}件の予定を削除しました`
+    : 'プリントを削除しました';
+  this.toast(msg);
+},
+
+// ========== SETTINGS ==========
+renderSettings() {
+  const el = document.getElementById('settings-content');
+  let html = `<div class="page-pad">`;
+
+  // Children
+  html += `<div style="font-size:16px;font-weight:700;margin-bottom:12px;">👶 子ども管理</div>`;
+
+  this.state.children.forEach(c => {
+    html += `<div class="child-item">
+      <div class="child-color-dot" style="background:${c.color};">${c.name.slice(0,1)}</div>
+      <div class="child-info">
+        <div class="child-name">${this.esc(c.name)}</div>
+        <div class="child-grade">${this.esc(c.grade)}</div>
+      </div>
+      <button class="header-btn" onclick="App.editChild('${c.id}')" style="color:var(--primary);">✏️</button>
+      <button class="delete-btn" onclick="App.deleteChild('${c.id}')">🗑️</button>
+    </div>`;
+  });
+
+  html += `<button class="btn btn-outline btn-full" onclick="App.addChild()" style="margin:8px 0 20px;">＋ 子どもを追加</button>`;
+
+  html += `<div class="divider" style="margin:0 -14px 16px;"></div>`;
+
+  // Google API key
+  html += `<div style="font-size:16px;font-weight:700;margin-bottom:12px;">🤖 Google AI設定</div>`;
+  html += `<div class="form-group">
+    <label class="form-label">Google APIキー</label>
+    <div class="api-key-wrap">
+      <input class="form-input" type="password" id="api-key-input" placeholder="AIzaSy..." value="${this.state.settings.googleApiKey}" style="font-family:monospace;font-size:13px;">
+      <button class="btn btn-secondary btn-sm" onclick="App.saveApiKey()">保存</button>
+    </div>
+    <div style="font-size:11px;color:var(--text3);margin-top:6px;">プリントのAI読み取りに使用します。<a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:var(--primary);">Google AI Studio</a>で取得できます。</div>
+  </div>`;
+  html += `<div class="form-group">
+    <label class="form-label">使用モデル: <span id="model-display" style="color:var(--primary);font-weight:600;">${this.state.settings.geminiModel || 'gemini-2.0-flash'}</span></label>
+    <button class="btn btn-outline btn-sm btn-full" onclick="App.detectModel()">🔍 使えるモデルを自動検出</button>
+    <div id="model-result" style="font-size:12px;color:var(--text3);margin-top:6px;"></div>
+  </div>`;
+
+  html += `<div class="divider" style="margin:0 -14px 16px;"></div>`;
+
+  // Notifications
+  html += `<div style="font-size:16px;font-weight:700;margin-bottom:12px;">🔔 通知設定</div>`;
+  html += `<div class="toggle-row">
+    <span class="toggle-label">リマインド通知を使用</span>
+    <button class="toggle ${this.state.settings.globalNotify ? 'on' : ''}" onclick="App.toggleGlobalNotify(this)"></button>
+  </div>`;
+  html += `<div class="form-group" style="margin-top:12px;">
+    <label class="form-label">通知タイミング</label>
+    <select class="form-select" id="notify-timing" onchange="App.saveNotifyTiming(this.value)">
+      <option value="0" ${this.state.settings.notifyBefore==='0'?'selected':''}>当日</option>
+      <option value="1" ${this.state.settings.notifyBefore==='1'?'selected':''}>前日</option>
+      <option value="3" ${this.state.settings.notifyBefore==='3'?'selected':''}>3日前</option>
+      <option value="7" ${this.state.settings.notifyBefore==='7'?'selected':''}>1週間前</option>
+    </select>
+  </div>`;
+
+  html += `<div class="divider" style="margin:0 -14px 16px;"></div>`;
+
+  // Data management
+  html += `<div style="font-size:16px;font-weight:700;margin-bottom:12px;">💾 データ管理</div>`;
+  html += `<div style="display:flex;gap:10px;flex-wrap:wrap;">
+    <button class="btn btn-outline btn-sm" onclick="App.exportData()">📤 エクスポート</button>
+    <button class="btn btn-outline btn-sm" onclick="document.getElementById('import-file').click()">📥 インポート</button>
+    <input type="file" id="import-file" accept=".json" style="display:none;" onchange="App.importData(this)">
+    <button class="btn btn-danger btn-sm" onclick="App.clearAllData()">⚠️ データを削除</button>
+  </div>`;
+
+  html += `<div style="height:30px;"></div></div>`;
+  el.innerHTML = html;
+},
+
+async detectModel() {
+  const key = document.getElementById('api-key-input')?.value?.trim() || this.state.settings.googleApiKey;
+  if (!key) { this.toast('先にAPIキーを入力・保存してください'); return; }
+  const resultEl = document.getElementById('model-result');
+  resultEl.textContent = '🔍 確認中…';
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${key}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || 'APIエラー');
+    const models = (data.models || [])
+      .filter(m => m.supportedGenerationMethods?.includes('generateContent') && m.name.includes('gemini'))
+      .map(m => m.name.replace('models/', ''));
+    if (models.length === 0) throw new Error('利用可能なモデルが見つかりません');
+    // 優先順位: flash > pro
+    const preferred = models.find(m => m.includes('flash')) || models[0];
+    this.state.settings.geminiModel = preferred;
+    this.save();
+    document.getElementById('model-display').textContent = preferred;
+    resultEl.innerHTML = `✅ 利用可能モデル：<br>${models.map(m=>`・${m}`).join('<br>')}`;
+  } catch(e) {
+    resultEl.textContent = `❌ ${e.message}`;
+  }
+},
+
+saveApiKey() {
+  const key = document.getElementById('api-key-input')?.value?.trim();
+  if (key !== undefined) {
+    this.state.settings.googleApiKey = key;
+    this.save();
+    this.toast('APIキーを保存しました ✓');
+  }
+},
+
+toggleGlobalNotify(btn) {
+  btn.classList.toggle('on');
+  this.state.settings.globalNotify = btn.classList.contains('on');
+  this.save();
+  if (this.state.settings.globalNotify && 'Notification' in window) {
+    Notification.requestPermission().then(p => {
+      if (p !== 'granted') this.toast('通知が許可されませんでした');
+    });
+  }
+},
+
+saveNotifyTiming(val) {
+  this.state.settings.notifyBefore = val;
+  this.save();
+},
+
+addChild() {
+  this.showChildEditor(null);
+},
+
+editChild(childId) {
+  this.showChildEditor(childId);
+},
+
+showChildEditor(childId) {
+  const child = childId ? this.state.children.find(c => c.id === childId) : null;
+
+  let html = `<div class="sheet-header">
+    <span class="sheet-title">${child ? '子どもを編集' : '子どもを追加'}</span>
+    <button class="sheet-close" onclick="App.closeSheet('child-overlay')">✕</button>
+  </div>
+  <div class="sheet-body">
+    <div class="form-group">
+      <label class="form-label">名前</label>
+      <input class="form-input" id="child-name-input" type="text" placeholder="例：太郎" value="${this.esc(child ? child.name : '')}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">学年</label>
+      <input class="form-input" id="child-grade-input" type="text" placeholder="例：小学3年生" value="${this.esc(child ? child.grade : '')}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">カラー</label>
+      <div class="color-options" id="color-options">`;
+
+  CHILD_COLORS.forEach(color => {
+    const selected = child && child.color === color;
+    html += `<div class="color-opt ${selected ? 'selected' : ''}" style="background:${color};" data-color="${color}" onclick="App.selectColor('${color}')"></div>`;
+  });
+
+  html += `</div>
+    </div>
+    <input type="hidden" id="child-color-input" value="${child ? child.color : CHILD_COLORS[0]}">
+    <button class="btn btn-primary btn-full" onclick="App.saveChild('${childId || ''}')">
+      ${child ? '💾 更新' : '＋ 追加'}
+    </button>
+    ${child ? `<button class="btn btn-danger btn-full" style="margin-top:10px;" onclick="App.deleteChild('${child.id}')">削除する</button>` : ''}
+    <div style="height:16px;"></div>
+  </div>`;
+
+  document.getElementById('child-edit-content').innerHTML = html;
+
+  // Select first color if new
+  if (!child) {
+    setTimeout(() => {
+      document.querySelector('.color-opt')?.classList.add('selected');
+    }, 50);
+  }
+
+  this.openSheet('child-overlay');
+},
+
+selectColor(color) {
+  document.querySelectorAll('.color-opt').forEach(el => el.classList.remove('selected'));
+  document.querySelector(`[data-color="${color}"]`)?.classList.add('selected');
+  document.getElementById('child-color-input').value = color;
+},
+
+saveChild(childId) {
+  const name = document.getElementById('child-name-input')?.value?.trim();
+  const grade = document.getElementById('child-grade-input')?.value?.trim();
+  const color = document.getElementById('child-color-input')?.value || CHILD_COLORS[0];
+
+  if (!name) { this.toast('名前を入力してください'); return; }
+
+  if (childId) {
+    const child = this.state.children.find(c => c.id === childId);
+    if (child) { child.name = name; child.grade = grade; child.color = color; }
+  } else {
+    this.state.children.push({ id: this.uid(), name, grade, color });
+  }
+
+  this.save();
+  this.closeSheet('child-overlay');
+  this.renderSettings();
+  this.toast('保存しました ✓');
+},
+
+deleteChild(childId) {
+  if (!confirm('この子どもと関連データを削除しますか？')) return;
+  this.state.children = this.state.children.filter(c => c.id !== childId);
+  this.state.events = this.state.events.filter(e => e.childId !== childId);
+  this.state.prints = this.state.prints.filter(p => p.childId !== childId);
+  this.save();
+  this.closeSheet('child-overlay');
+  this.renderSettings();
+  this.toast('削除しました');
+},
+
+// ========== SHARE ==========
+shareMonth() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+
+  const events = this.state.events
+    .filter(e => { const dt = new Date(e.datetime); return dt.getFullYear() === year && dt.getMonth() === month; })
+    .sort((a,b) => new Date(a.datetime) - new Date(b.datetime));
+
+  if (events.length === 0) { this.toast('今月の行事がありません'); return; }
+
+  const EMOJIS = { '#FF6B9D': '🩷', '#4A90E2': '🔵', '#5BB85D': '🟢', '#F5A623': '🟠', '#9B59B6': '🟣', '#E74C3C': '🔴', '#1ABC9C': '🟩', '#E67E22': '🟧' };
+
+  let text = `📅 ${month+1}月の行事一覧\n\n`;
+
+  let lastDate = '';
+  events.forEach(e => {
+    const dt = new Date(e.datetime);
+    const child = this.state.children.find(c => c.id === e.childId);
+    const color = child ? child.color : '#999';
+    const emoji = EMOJIS[color] || '🔵';
+    const childName = child ? child.name : '';
+    const dows = ['日','月','火','水','木','金','土'];
+    const dateStr = `${month+1}/${dt.getDate()}(${dows[dt.getDay()]})`;
+
+    if (dateStr !== lastDate) {
+      text += `${dateStr}\n`;
+      lastDate = dateStr;
+    }
+    const time = `${dt.getHours()}:${String(dt.getMinutes()).padStart(2,'0')}`;
+    text += `　${emoji} ${childName}｜${e.name} ${time}〜`;
+    if (e.location) text += ` ${e.location}`;
+    text += `\n`;
+  });
+
+  window.open(`https://line.me/R/msg/text/?${encodeURIComponent(text)}`);
+},
+
+// ========== DATA EXPORT/IMPORT ==========
+exportData() {
+  const data = JSON.stringify({ children: this.state.children, events: this.state.events, prints: this.state.prints, settings: { notifyBefore: this.state.settings.notifyBefore, globalNotify: this.state.settings.globalNotify } });
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `otayoribox_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+},
+
+importData(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (data.children) this.state.children = data.children;
+      if (data.events) this.state.events = data.events;
+      if (data.prints) this.state.prints = data.prints;
+      this.save();
+      this.renderSettings();
+      this.toast('インポートしました ✓');
+    } catch(err) {
+      this.toast('ファイルの読み込みに失敗しました');
+    }
+  };
+  reader.readAsText(file);
+  input.value = '';
+},
+
+clearAllData() {
+  if (!confirm('すべてのデータを削除しますか？この操作は元に戻せません。')) return;
+  localStorage.removeItem('otayoribox_v3');
+  this.state.children = [];
+  this.state.events = [];
+  this.state.prints = [];
+  this.renderSettings();
+  this.toast('データを削除しました');
+},
+
+// ========== SHEET HELPERS ==========
+openSheet(id) {
+  document.getElementById(id).classList.add('open');
+  document.body.style.overflow = 'hidden';
+},
+
+closeSheet(id) {
+  document.getElementById(id).classList.remove('open');
+  document.body.style.overflow = '';
+},
+
+// ========== LOADING ==========
+showLoading(text) {
+  document.getElementById('loading-text').textContent = text || '読み込み中…';
+  document.getElementById('loading').style.display = 'flex';
+},
+
+hideLoading() {
+  document.getElementById('loading').style.display = 'none';
+},
+
+// ========== ERROR DIALOG ==========
+translateError(msg) {
+  if (!msg) return '不明なエラーが発生しました。';
+  // クォータ超過
+  if (msg.includes('exceeded your current quota') || msg.toLowerCase().includes('quota')) {
+    const retryMatch = msg.match(/retry in ([\d.]+)s/i);
+    const waitSec = retryMatch ? Math.ceil(parseFloat(retryMatch[1])) : null;
+    return `⚠️ 無料枠の上限（1分間のリクエスト数）に達しました。${waitSec ? `約${waitSec}秒後に` : 'しばらく待ってから'}再試行してください。`;
+  }
+  // 高負荷・サービス停止
+  if (msg.includes('high demand') || msg.includes('overloaded') || msg.includes('503')) {
+    return '⚠️ サーバーが混雑しています。自動で再試行しますが、改善しない場合はしばらく待ってから再度お試しください。';
+  }
+  // APIキー無効
+  if (msg.includes('API key not valid') || msg.includes('API_KEY_INVALID') || msg.includes('invalid api key')) {
+    return '❌ APIキーが無効です。設定画面でAPIキーを確認してください。';
+  }
+  // モデルが見つからない
+  if (msg.includes('not found') && (msg.includes('model') || msg.includes('Model'))) {
+    return '❌ 指定されたモデルが見つかりません。設定画面で「モデル自動検出」を実行してください。';
+  }
+  // JSON解析失敗
+  if (msg.includes('JSON') || msg.includes('json') || msg.includes('解析')) {
+    return '⚠️ 読み取り結果の解析に失敗しました。もう一度試してください。プリントの画像が鮮明かどうかもご確認ください。';
+  }
+  // 認証エラー
+  if (msg.includes('401') || msg.includes('unauthorized') || msg.toLowerCase().includes('permission')) {
+    return '❌ 認証エラーです。APIキーに問題がある可能性があります。';
+  }
+  // ネットワークエラー
+  if (msg.includes('Failed to fetch') || msg.includes('NetworkError') || msg.includes('network')) {
+    return '⚠️ ネットワークエラーです。インターネット接続を確認してから再試行してください。';
+  }
+  return `❌ エラーが発生しました。詳細は下の英語メッセージをご確認ください。`;
+},
+
+showError(msg) {
+  document.getElementById('error-ja').textContent = this.translateError(msg);
+  document.getElementById('error-msg').textContent = msg;
+  document.getElementById('error-overlay').classList.add('open');
+},
+
+closeError() {
+  document.getElementById('error-overlay').classList.remove('open');
+},
+
+copyError() {
+  const msg = document.getElementById('error-msg').textContent;
+  navigator.clipboard.writeText(msg).then(() => {
+    this.toast('コピーしました ✓');
+  }).catch(() => {
+    // フォールバック
+    const ta = document.createElement('textarea');
+    ta.value = msg;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    this.toast('コピーしました ✓');
+  });
+},
+
+// ========== TOAST ==========
+toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(this._toastTimer);
+  this._toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+},
+
+// ========== HELPERS ==========
+esc(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+},
+
+formatDateLabel(dt) {
+  const now = new Date();
+  const dows = ['日','月','火','水','木','金','土'];
+  const m = dt.getMonth() + 1;
+  const d = dt.getDate();
+  const dow = dows[dt.getDay()];
+  const diff = Math.round((dt - now) / 86400000);
+  if (diff === 0) return `今日 ${m}/${d}(${dow})`;
+  if (diff === 1) return `明日 ${m}/${d}(${dow})`;
+  if (diff === 2) return `明後日 ${m}/${d}(${dow})`;
+  return `${m}月${d}日(${dow})`;
+},
+
+formatTime(dt) {
+  const h = dt.getHours();
+  const m = String(dt.getMinutes()).padStart(2,'0');
+  return `${h}:${m}`;
+},
+
+formatFull(dt) {
+  const dows = ['日','月','火','水','木','金','土'];
+  const mo = dt.getMonth() + 1;
+  const d = dt.getDate();
+  const dow = dows[dt.getDay()];
+  const h = dt.getHours();
+  const m = String(dt.getMinutes()).padStart(2,'0');
+  return `${mo}月${d}日(${dow}) ${h}:${m}`;
+},
+
+getCatColor(cat) {
+  const map = { '学校': '#4A90E2', 'クラブ': '#E74C3C', '習い事': '#9B59B6', 'PTA': '#F5A623', '病院': '#1ABC9C', 'その他': '#95A5A6' };
+  return map[cat] || '#95A5A6';
+},
+};
+
+// ========== START ==========
+window.addEventListener('DOMContentLoaded', () => { App.init(); });
+
+// Handle back button / swipe close
+document.querySelectorAll('.overlay').forEach(overlay => {
+  let startY = 0;
+  overlay.querySelector('.sheet')?.addEventListener('touchstart', e => { startY = e.touches[0].clientY; });
+  overlay.querySelector('.sheet')?.addEventListener('touchmove', e => {
+    const dy = e.touches[0].clientY - startY;
+    if (dy > 80) overlay.classList.remove('open');
+  });
+});
+</script>
+</body>
+</html>
